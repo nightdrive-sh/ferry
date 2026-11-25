@@ -83,12 +83,18 @@ public struct TailnetView: Sendable, Equatable {
 }
 
 /// Who may use Ferry (this machine's owner) and the names of the devices asking, read from Tailscale at most once a
-/// minute, and again at once when something isn't found: the owner may have just logged in, a phone just joined.
+/// minute, and again when something isn't found: the owner may have just logged in, a phone just joined. That second
+/// look is taken at most every forcedReload seconds, and requests asking at once share one run of `tailscale status`,
+/// so requests that aren't the owner's (another user's, if the tailnet's ACLs let them reach this machine) can't keep
+/// it running (FER-09, bin/ferry's `config.FORCED_RELOAD`).
 public actor Tailnet {
+    static let forcedReload: TimeInterval = 5
     private let cli: any TailscaleCLI
     private let clock: @Sendable () -> TimeInterval
     private var cached = TailnetView()
     private var when: TimeInterval?
+    private var forcedAt: TimeInterval?
+    private var loading: Task<TailnetView, Never>?
 
     public init(cli: any TailscaleCLI, clock: @escaping @Sendable () -> TimeInterval) {
         self.cli = cli
@@ -96,10 +102,19 @@ public actor Tailnet {
     }
 
     public func view(force: Bool = false) async -> TailnetView {
-        if !force, let when, clock() - when < 60 { return cached }
-        let data = try? await cli.status()
-        cached = data.map(TailnetView.init(statusJSON:)) ?? TailnetView()
+        if let loading { return await loading.value }
+        let now = clock()
+        if let when, now - when < 60 {
+            if !force { return cached }
+            if let forcedAt, now - forcedAt < Self.forcedReload { return cached }
+        }
+        if force { forcedAt = now }
+        let cli = self.cli
+        let task = Task { (try? await cli.status()).map(TailnetView.init(statusJSON:)) ?? TailnetView() }
+        loading = task
+        cached = await task.value
         when = clock()
+        loading = nil
         return cached
     }
 

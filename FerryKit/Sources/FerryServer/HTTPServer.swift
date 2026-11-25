@@ -67,14 +67,20 @@ public actor HTTPServer {
     private let port: UInt16
     /// The path every request must start with, taken off before the handler sees it (LocalKey); nil for none
     private let key: LocalKey?
+    /// How long a read or a write may wait before the connection is closed (bin/ferry's `config.REQUEST_TIMEOUT`):
+    /// one that stops sending in the middle of a request doesn't stay open (FER-09). tailscale serve's idle
+    /// keep-alive connection is closed by it too, and it opens another.
+    private let timeout: Duration
     private let handler: @Sendable (HTTPRequest) async -> HTTPResponse
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: NWConnection] = [:]
     private let queue = DispatchQueue(label: "fi.feature.ferry.server")
 
-    public init(port: UInt16, key: LocalKey?, handler: @escaping @Sendable (HTTPRequest) async -> HTTPResponse) {
+    public init(port: UInt16, key: LocalKey?, timeout: Duration = .seconds(60),
+                handler: @escaping @Sendable (HTTPRequest) async -> HTTPResponse) {
         self.port = port
         self.key = key
+        self.timeout = timeout
         self.handler = handler
     }
 
@@ -122,7 +128,7 @@ public actor HTTPServer {
             connections[ObjectIdentifier(conn)] = nil
         }
         conn.start(queue: queue)
-        let reader = ConnectionReader(conn)
+        let reader = ConnectionReader(conn, timeout: timeout)
         let handler = self.handler
         while true {
             var head: HTTPHead
@@ -157,6 +163,7 @@ public actor HTTPServer {
 /// One connection's bytes: the buffer a head is parsed from, and the body read after it.
 actor ConnectionReader {
     private let conn: NWConnection
+    private let timeout: Duration
     private var buffer = Data()
     private var eof = false
     private var framing = BodyFraming.none
@@ -164,16 +171,28 @@ actor ConnectionReader {
     private var chunked = ChunkedDecoder()
     private var bodyDone = true
 
-    init(_ conn: NWConnection) {
+    init(_ conn: NWConnection, timeout: Duration) {
         self.conn = conn
+        self.timeout = timeout
+    }
+
+    /// Runs one receive or send, cancelling the connection when it hasn't finished in time: the operation then ends
+    /// with an error.
+    private func timed<T: Sendable>(_ start: (@escaping @Sendable (Result<T, any Error>) -> Void) -> Void) async throws -> T {
+        let conn = self.conn
+        let timer = DispatchWorkItem { conn.cancel() }
+        let (s, atto) = timeout.components
+        DispatchQueue.global().asyncAfter(deadline: .now() + Double(s) + Double(atto) / 1e18, execute: timer)
+        defer { timer.cancel() }
+        return try await withCheckedThrowingContinuation { cont in start { cont.resume(with: $0) } }
     }
 
     /// More bytes into the buffer; false at the end of the connection.
     private func more() async throws -> Bool {
         if eof { return false }
-        let (data, complete) = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<(Data?, Bool), any Error>) in
+        let (data, complete): (Data?, Bool) = try await timed { done in
             conn.receive(minimumIncompleteLength: 1, maximumLength: HTTPBody.chunk) { data, _, complete, error in
-                if let error { cont.resume(throwing: error) } else { cont.resume(returning: (data, complete)) }
+                done(error.map { .failure($0) } ?? .success((data, complete)))
             }
         }
         if let data { buffer.append(data) }
@@ -246,9 +265,9 @@ actor ConnectionReader {
     }
 
     private func send(_ data: Data) async throws {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, any Error>) in
+        let _: Void = try await timed { done in
             conn.send(content: data, completion: .contentProcessed { error in
-                if let error { cont.resume(throwing: error) } else { cont.resume() }
+                done(error.map { .failure($0) } ?? .success(()))
             })
         }
     }
