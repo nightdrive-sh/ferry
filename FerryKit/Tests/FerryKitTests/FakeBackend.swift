@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import FerryKit
 
@@ -135,6 +136,24 @@ func model(_ fake: FakeBackend, machines: [(URL, String)] = [(nd, "Nightdrive"),
 
 func tempCache() -> FileCache {
     FileCache(directory: FileManager.default.temporaryDirectory.appending(path: "cache-\(UUID().uuidString)"))
+}
+
+/// A clock whose time moves only when something sleeps on it, and then at once by as long as it sleeps: what waits on
+/// it is counted in its waits, not in how fast the machine running the tests is.
+final class StepClock: Clock {
+    struct Instant: InstantProtocol {
+        var offset: Duration
+        func advanced(by d: Duration) -> Instant { Instant(offset: offset + d) }
+        func duration(to other: Instant) -> Duration { other.offset - offset }
+        static func < (a: Instant, b: Instant) -> Bool { a.offset < b.offset }
+    }
+    private let time = Mutex(Instant(offset: .zero))
+    var now: Instant { time.withLock { $0 } }
+    var minimumResolution: Duration { .zero }
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+        try Task.checkCancellation()
+        time.withLock { $0 = max($0, deadline) }
+    }
 }
 
 /// Waits until ok is true, for at most within: a busy CI runner takes longer than a test's few milliseconds

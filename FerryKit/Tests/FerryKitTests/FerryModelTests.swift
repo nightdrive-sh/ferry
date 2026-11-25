@@ -676,12 +676,16 @@ import Testing
         let fake = FakeBackend()
         await fake.setSilent(mini, times: .max)
         let m = try model(fake, machines: [])
-        let start = ContinuousClock.now
+        // Its time moves only when setup sleeps: on a busy CI runner the first try alone outlasted a real clock's
+        // patience, and setup gave up after one ping.
+        let clock = StepClock()
+        let start = clock.now
         await #expect(throws: FerryError.unreachable(machine: "mini", timedOut: true)) {
-            try await m.setUp(mini, patience: .milliseconds(500), retryAfter: .milliseconds(10))
+            try await m.setUp(mini, patience: .milliseconds(500), retryAfter: .milliseconds(10), clock: clock)
         }
-        #expect(ContinuousClock.now - start < .seconds(3))
-        #expect(await fake.calls.filter { $0.hasPrefix("ping") }.count > 1)
+        // Asked at 0, 10, … 490 ms: one more wait would end past its patience
+        #expect(await fake.calls.filter { $0.hasPrefix("ping") }.count == 50)
+        #expect(start.duration(to: clock.now) == .milliseconds(490))
         #expect(!m.isSetUp)
     }
 

@@ -342,19 +342,26 @@ import Observation
     /// failure ends it at once, and so does cancelling.
     public func setUp(_ url: URL, asSetup: Bool = true, patience: Duration = .zero, retryAfter: Duration = .seconds(1),
                       waiting: () -> Void = {}) async throws {
+        try await setUp(url, asSetup: asSetup, patience: patience, retryAfter: retryAfter, clock: ContinuousClock(),
+                        waiting: waiting)
+    }
+
+    /// `clock` counts the patience: the tests' own one moves only when setup waits, so how many tries fit in it
+    /// doesn't depend on how fast the machine running them is.
+    func setUp<C: Clock<Duration>>(_ url: URL, asSetup: Bool = true, patience: Duration, retryAfter: Duration, clock: C,
+                                   waiting: () -> Void = {}) async throws {
         let url = MachineList.normalized(url)
-        let clock = ContinuousClock()
-        let end = clock.now + patience
+        let end = clock.now.advanced(by: patience)
         var tries = 0
         let name: String
         while true {
             do {
                 name = try await backend.ping(url)
                 break
-            } catch FerryError.unreachable(_, timedOut: true) where clock.now + retryAfter < end {
+            } catch FerryError.unreachable(_, timedOut: true) where clock.now.advanced(by: retryAfter) < end {
                 tries += 1
                 if tries == 1 { waiting() }
-                try await Task.sleep(for: retryAfter)
+                try await clock.sleep(for: retryAfter)
             }
         }
         list.add(url, name: name, at: now(), asSetup: asSetup)
