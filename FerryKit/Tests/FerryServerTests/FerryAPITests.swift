@@ -417,6 +417,15 @@ extension HTTPResponse {
         let http = await r.call("POST", "/api/subscribe", json: #"{"endpoint":"http://x/","keys":{"p256dh":"a","auth":"b"},"direct":true}"#)
         #expect(http.status == 400)
         #expect(http.bodyText == "Not a push subscription")
+        // The computer would post wherever a subscription told it to: only a push service's address is taken
+        for endpoint in ["https://192.168.1.1/x", "https://nightdrive.tail1234.ts.net/ferry/api/clear",
+                         "https://web.push.apple.com:8443/x"] {
+            let other = await r.call("POST", "/api/subscribe",
+                                     json: #"{"endpoint":"\#(endpoint)","keys":{"p256dh":"a","auth":"b"},"direct":true}"#)
+            #expect(other.status == 400, "\(endpoint)")
+            #expect(other.bodyText == "Not a push subscription")
+        }
+        #expect(await r.pusher.subscriptions().count == 1)
         _ = await r.call("POST", "/api/unsubscribe", json: #"{"endpoint":"https://push.nightdrive.sh/push/a"}"#)
         #expect(await r.pusher.subscriptions().isEmpty)
     }

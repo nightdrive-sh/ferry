@@ -62,7 +62,8 @@ func tempFolder() -> URL {
 /// Requests to other computers and to push services, recorded; each host answers with the status set for it (201 by
 /// default), or fails when it is in `down`.
 actor FakeOutbound: Outbound {
-    struct Sent: Sendable { let request: URLRequest; let body: Data; let file: URL? }
+    /// pushed: sent with push(), which follows no redirect
+    struct Sent: Sendable { let request: URLRequest; let body: Data; let file: URL?; var pushed = false }
     private(set) var sent: [Sent] = []
     var statusByHost: [String: Int] = [:]
     var answerByHost: [String: Data] = [:]
@@ -81,6 +82,11 @@ actor FakeOutbound: Outbound {
 
     func data(_ request: URLRequest) async throws -> (status: Int, body: Data) {
         sent.append(Sent(request: request, body: request.httpBody ?? Data(), file: nil))
+        return try answer(request)
+    }
+
+    func push(_ request: URLRequest) async throws -> (status: Int, body: Data) {
+        sent.append(Sent(request: request, body: request.httpBody ?? Data(), file: nil, pushed: true))
         return try answer(request)
     }
 

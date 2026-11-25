@@ -3,6 +3,9 @@ import Foundation
 /// Requests the server makes: to push services, and to the owner's other computers through Tailscale.
 public protocol Outbound: Sendable {
     func data(_ request: URLRequest) async throws -> (status: Int, body: Data)
+    /// A post to a push service, which answers a push itself: a redirect isn't followed, and its 3xx is the answer
+    /// (docs/protocol.md › Notifications)
+    func push(_ request: URLRequest) async throws -> (status: Int, body: Data)
     /// The file streams from disk, never read whole. progress gets the fraction of it sent, 0…1.
     func upload(_ request: URLRequest, file: URL, progress: @escaping @Sendable (Double) -> Void) async throws
         -> (status: Int, body: Data)
@@ -16,11 +19,24 @@ public struct URLSessionOutbound: Outbound {
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, body)
     }
 
+    public func push(_ request: URLRequest) async throws -> (status: Int, body: Data) {
+        let (body, response) = try await URLSession.shared.data(for: request, delegate: NoRedirect())
+        return ((response as? HTTPURLResponse)?.statusCode ?? 0, body)
+    }
+
     public func upload(_ request: URLRequest, file: URL, progress: @escaping @Sendable (Double) -> Void) async throws
         -> (status: Int, body: Data) {
         let (body, response) = try await URLSession.shared.upload(for: request, fromFile: file,
                                                                    delegate: UploadProgress(report: progress))
         return ((response as? HTTPURLResponse)?.statusCode ?? 0, body)
+    }
+}
+
+/// Refuses a redirect: the task then ends with the 3xx response itself
+private final class NoRedirect: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        nil
     }
 }
 

@@ -7,7 +7,7 @@ import Testing
     let own = "https://macbook.tail1234.ts.net/ferry/"
 
     func sub(_ device: String, direct: Bool, endpoint: String? = nil, keys: PushKeys = .generate()) -> Subscription {
-        Subscription(endpoint: endpoint ?? "https://push.example.com/\(device)-\(direct)",
+        Subscription(endpoint: endpoint ?? "https://push.nightdrive.sh/push/\(device)-\(direct)",
                      keys: .init(p256dh: keys.p256dh, auth: keys.authString), device: device, time: 0,
                      direct: direct ? true : nil)
     }
@@ -61,6 +61,34 @@ import Testing
         #expect(await p.subscriptions().isEmpty)
         let again = try pusher(FakeOutbound(), state: state)
         #expect(await again.subscriptions().isEmpty)   // saved
+    }
+
+    /// Subscribed before the push services were checked: not posted to, and dropped
+    @Test func aStoredAddressThatIsntAPushServiceGoes() async throws {
+        let state = tempFolder()
+        let keys = PushKeys.generate()
+        StateFile.save([sub("iphone", direct: true, endpoint: "https://192.168.1.1/x", keys: keys),
+                        sub("ipad", direct: true, endpoint: "https://push.nightdrive.sh/push/ipad", keys: keys)],
+                       state.appending(path: "push.json"), secret: true)
+        let out = FakeOutbound()
+        let p = try pusher(out, state: state)
+        await p.push(title: "MacBook", body: "x", own: own)
+        #expect(await out.sent.map { $0.request.url?.host() } == ["push.nightdrive.sh"])
+        #expect(await p.subscriptions().map(\.device) == ["ipad"])
+        #expect(await p.wake(title: "MacBook") == true)
+        #expect(try await pusher(FakeOutbound(), state: state).subscriptions().map(\.device) == ["ipad"])   // saved
+    }
+
+    /// Posted without following a redirect (Outbound.push), and the 3xx isn't taken for the service's yes
+    @Test func pushesDontFollowRedirects() async throws {
+        let out = FakeOutbound()
+        await out.set(status: 302, for: "push.nightdrive.sh")
+        let p = try pusher(out)
+        await p.subscribe(sub("iphone", direct: true))
+        await p.push(title: "MacBook", body: "x", own: own)
+        #expect(await out.sent.map(\.pushed) == [true])
+        #expect(await p.wake(title: "MacBook") == false)
+        #expect(await p.subscriptions().count == 1)   // not gone: a redirect says nothing about it
     }
 
     @Test func subscribingAgainReplaces() async throws {

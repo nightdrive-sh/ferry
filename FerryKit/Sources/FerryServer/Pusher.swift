@@ -163,7 +163,11 @@ public actor Pusher {
     }
 
     private func send(_ content: Data, to sub: Subscription, ttl: Int, urgency: String) async -> Sent {
-        guard let url = URL(string: sub.endpoint) else { return .gone }
+        // Kept from before the push services were checked: never posted to, and it goes
+        guard PushServices.allows(sub.endpoint), let url = URL(string: sub.endpoint) else {
+            Self.log.error("push to \(URL(string: sub.endpoint)?.host() ?? "?", privacy: .public): not a push service")
+            return .gone
+        }
         do {
             var req = URLRequest(url: url, timeoutInterval: 10)
             req.httpMethod = "POST"
@@ -173,7 +177,7 @@ public actor Pusher {
             req.setValue("aes128gcm", forHTTPHeaderField: "Content-Encoding")
             req.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             req.setValue(urgency, forHTTPHeaderField: "Urgency")
-            let (status, _) = try await outbound.data(req)
+            let (status, _) = try await outbound.push(req)
             if status == 404 || status == 410 { return .gone }
             if status >= 300 { Self.log.error("push to \(url.host() ?? "", privacy: .public): \(status)") }
             // A busy push service (429) is there all the same: no use trying again at once

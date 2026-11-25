@@ -207,7 +207,8 @@ public struct FerryAPI: Sendable {
         case "/api/subscribe":
             let body = try await json(req, limit: 8192)
             let keys = body["keys"] as? [String: Any]
-            guard let endpoint = body["endpoint"] as? String, endpoint.hasPrefix("https://"),
+            // Where this computer will post: only a push service's address (PushServices)
+            guard let endpoint = body["endpoint"] as? String, PushServices.allows(endpoint),
                   let p256dh = keys?["p256dh"] as? String, !p256dh.isEmpty,
                   let auth = keys?["auth"] as? String, !auth.isEmpty else { return .text(400, "Not a push subscription") }
             // No page here could show a browser's notifications: only the app subscribes on a Mac
