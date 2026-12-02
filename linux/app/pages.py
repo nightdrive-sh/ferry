@@ -269,6 +269,8 @@ class PagesMixin:
         def make():
             """The image's middle square, at twice the tile's size for HiDPI."""
             pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(item["path"], 256, 256, True)   # not a whole photo in memory
+            # A phone's photo keeps the sensor's pixels and says which way is up in its EXIF Orientation tag.
+            pb = pb.apply_embedded_orientation() or pb
             side = min(pb.get_width(), pb.get_height())
             square = pb.new_subpixbuf((pb.get_width() - side) // 2, (pb.get_height() - side) // 2, side, side)
             return Gdk.Texture.new_for_pixbuf(square.scale_simple(72, 72, GdkPixbuf.InterpType.BILINEAR))
