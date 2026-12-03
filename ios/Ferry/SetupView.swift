@@ -27,6 +27,8 @@ struct SetupView: View {
     /// The computer's short name while setup keeps asking one that doesn't answer yet (just set up, getting its
     /// HTTPS certificate)
     @State private var waitingFor: String?
+    /// The host being connected to: shown while it is asked, so a link from outside can't add a computer unseen
+    @State private var connectingTo: String?
     @State private var attempt: Task<Void, Never>?
     @FocusState private var nameFocused: Bool
 
@@ -49,7 +51,10 @@ struct SetupView: View {
             if let waitingFor {
                 waiting(waitingFor)
             } else if checking {
-                ProgressView("Checking…").tint(Theme.primary).foregroundStyle(Theme.dim)
+                ProgressView {
+                    Text(connectingTo.map { "Connecting to \($0)…" } ?? "Checking…").multilineTextAlignment(.center)
+                }
+                .tint(Theme.primary).foregroundStyle(Theme.dim).padding(.horizontal, 24)
             } else {
                 VStack(spacing: 12) {
                     big("Scan QR Code", "qrcode.viewfinder", primary: true) { problem = nil; scanning = true }
@@ -86,6 +91,9 @@ struct SetupView: View {
         VStack(spacing: 10) {
             ProgressView().tint(Theme.primary)
             Text("Waiting for \(machine)…").font(.headline).foregroundStyle(Theme.accent)
+            if let connectingTo, connectingTo != machine {   // the whole name, where the short one leaves out whose
+                Text(connectingTo).font(.mono(.footnote)).foregroundStyle(Theme.dim)
+            }
             Text("A computer just set up to run Ferry gets its HTTPS certificate first, which can take up to a minute.")
                 .font(.subheadline).foregroundStyle(Theme.dim).multilineTextAlignment(.center)
             Button("Cancel", action: cancel)
@@ -149,6 +157,7 @@ struct SetupView: View {
         attempt?.cancel()
         checking = false
         waitingFor = nil
+        connectingTo = nil
     }
 
     private func use(_ input: String) {
@@ -157,7 +166,7 @@ struct SetupView: View {
         attempt = Task {
             checking = true
             // A cancelled try leaves the state alone: Cancel has reset it, or a newer link's try owns it
-            defer { if !Task.isCancelled { checking = false; waitingFor = nil } }
+            defer { if !Task.isCancelled { checking = false; waitingFor = nil; connectingTo = nil } }
             switch SetupAddress.parse(input) {
             case .url(let url):
                 await connect(url)
@@ -169,6 +178,9 @@ struct SetupView: View {
                     return
                 }
                 await connect(url)
+            case .notTailnet(let host):
+                // FER-07: a link anyone can send names any server; only the owner's tailnet is Ferry's
+                problem = "\(host) isn't a computer on your tailnet. Ferry connects only to names like computer.tailXXXX.ts.net."
             case .invalid:
                 problem = "That isn't a computer's name or address."
             }
@@ -176,6 +188,7 @@ struct SetupView: View {
     }
 
     private func connect(_ url: URL) async {
+        connectingTo = url.host()
         do {
             try await model.setUp(url, asSetup: !adding, patience: FerryModel.setupPatience) {
                 waitingFor = SetupAddress.shortName(url)

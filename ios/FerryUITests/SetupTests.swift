@@ -112,6 +112,21 @@ final class SetupTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Waiting for 127.0.0.1…"].exists)
     }
 
+    /// FER-07: a link anyone could send, naming a server off the tailnet, is refused before anything is asked of it.
+    func testTheAddPageRefusesAServerOffTheTailnet() {
+        let app = launch(["-reset", "-pasteHelpSeen", "YES"])
+        XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
+        app.open(link("https://muu.example/ferry/"))
+        let refused = app.staticTexts["muu.example isn't a computer on your tailnet. Ferry connects only to names like computer.tailXXXX.ts.net."]
+        XCTAssertTrue(refused.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "refused"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(app.buttons["Scan QR Code"].exists)   // nothing set up
+        XCTAssertFalse(app.staticTexts["RECEIVED"].exists)
+    }
+
     func testTheAddPageLeavesTheDemo() {
         let app = launch(["-reset", "-pasteHelpSeen", "YES"])
         let tryIt = app.buttons["Try without a computer"]

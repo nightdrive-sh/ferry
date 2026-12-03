@@ -14,6 +14,11 @@ Ferry runs only inside a [Tailscale](https://tailscale.com) tailnet, and Tailsca
   slash, is the computer's **base URL**, and every path below is relative to it. The QR code a computer shows under Add
   Device carries it inside a link to nightdrive.sh (› Clients › Adding a phone).
 - **Not on the internet.** The address is `tailscale serve`, not Funnel, so only the tailnet can reach it.
+- **A client connects only to such addresses.** A base URL it is given (a scanned or opened link, a typed name, a
+  computer in `api/machines`) is taken only if it is HTTPS at a MagicDNS name, `<machine>.<tailnet>.ts.net`: any other
+  is refused, and an `api/machines` entry with one is skipped. A link anyone can send must not make a client send the
+  clipboard, photos and files to a server of theirs. (The iPhone app's tests also take `http://127.0.0.1`, the
+  simulator's mock.)
 - **Only the owner.** `tailscale serve` adds `Tailscale-User-Login` to every request, and a client can't set it. A computer
   answers only the Tailscale user who owns it. Anyone else gets **403**.
 - **The Host must name the computer** (its tailnet name), otherwise **403**. This keeps a page that rebinds its own name
@@ -396,5 +401,5 @@ https://nightdrive.sh/ferry/add#https://<machine>.<tailnet>.ts.net/ferry/
   the phone was just added with Add Device (› Forgetting a device) and takes the fragment off.
 - **A client's scanner** takes the link, or a bare base URL as computers showed it before the link: an old computer
   still adds a phone. It also takes a percent-encoded fragment and `www.nightdrive.sh`. A link without a base URL in its
-  fragment is no address.
+  fragment is no address, and one whose base URL isn't on a tailnet is refused (› Network and trust).
 - `ferry url` (Linux) is the base URL itself, and `ferry qr` the code of the link.
