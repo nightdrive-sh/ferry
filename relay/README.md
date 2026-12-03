@@ -74,4 +74,5 @@ FERRY_RELAY_DB=/tmp/relay.sqlite FERRY_RELAY_ORIGIN=http://127.0.0.1:47280 FERRY
 | `FERRY_RELAY_DB` | The SQLite file. Default `data/relay.sqlite` beside `public/` |
 | `FERRY_RELAY_APNS` | `curl` (APNs) or `simctl` (hands pushes to a simulator with `xcrun simctl push`, no key needed) |
 | `FERRY_RELAY_SIMULATOR` | simctl: the simulator's id (default `booted`) |
+| `FERRY_RELAY_TOPIC` | The APNs topic, the app's bundle ID. Default `fi.feature.ferry` |
 | `APNS_KEY_ID`, `APNS_KEY_PATH`, `APNS_TEAM_ID` | The team's APNs key (`.p8`), kept outside the code. Team defaults to `279G2UNHPN` |

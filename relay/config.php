@@ -12,5 +12,5 @@ return [
     'key_id' => getenv('APNS_KEY_ID') ?: '',
     'team_id' => getenv('APNS_TEAM_ID') ?: '279G2UNHPN',
     'key_path' => getenv('APNS_KEY_PATH') ?: '',
-    'topic' => 'fi.feature.ferry',
+    'topic' => getenv('FERRY_RELAY_TOPIC') ?: 'fi.feature.ferry',
 ];
