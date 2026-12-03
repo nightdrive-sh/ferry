@@ -20,6 +20,9 @@ for Add Device's QR code in the Camera).
       Ferry is published: "Waiting for <name>…" with the certificate's explanation, and it is set up within a minute
       (the certificate takes about 37 s). **Cancel** goes back to the buttons. A name that isn't in the tailnet says
       "Can't reach that computer" at once, without waiting.
+- [ ] While setup asks a computer, it says "Connecting to <machine>.<tailnet>.ts.net…", and under "Waiting for <name>…"
+      the whole name. A link to an address off the tailnet (`https://nightdrive.sh/ferry/add#https://example.com/ferry/`,
+      opened from Notes) says "example.com isn't a computer on your tailnet" and adds nothing.
 - [ ] Add Device on the computer (Mac or Linux) goes back to its list by itself once the phone has added it, and its
       QR code doesn't flicker while it waits.
 - [ ] An old computer's QR code (the bare address, before the nightdrive.sh link) still sets up in **Scan QR Code**.
