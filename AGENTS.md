@@ -21,7 +21,9 @@ installs Ferry from here.
   something arrived, and the popover says when it opens. `MenuModel` refreshes only while the popover is open; closed,
   its count of what is unseen follows `FerryServer.arrivals`. `macos/Ferry.xcodeproj` is hand-written like the iOS one, and uses
   `ios/Shared/Theme.swift`, `Colors.xcassets` and the fonts in place. Its state is `~/Library/Application Support/Ferry/`.
-- `ios/`: the iPhone app (SwiftUI, iOS 26), its notification extension (`FerryNotifications/`), its share extension
+- `ios/`: the iPhone app (SwiftUI, iOS 26), also native on the iPad (device families 1 and 2: an iPhone-only app ran
+  there in a portrait window, turned 90° in landscape), where it turns with the device and keeps its column at most
+  `FerryApp.columnWidth` wide; the iPhone stays portrait. Its notification extension (`FerryNotifications/`), its share extension
   (`FerryShare/`) and its UI tests. `ios/Shared/` is built into both the app and the share extension: the theme
   (`Theme`, colour sets, fonts) and the share view, so the UI tests can show that view in the app. `ios/Ferry.xcodeproj` is hand-written with
   file-system-synchronized groups: a new file in `ios/Ferry/` needs no project edit, a new target does.

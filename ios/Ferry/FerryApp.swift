@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 @main
 struct FerryApp: App {
     static let appGroup = "group.fi.feature.ferry"
+    /// The widest the content gets (an iPad's window); every iPhone is narrower, so it changes nothing there.
+    static let columnWidth: CGFloat = 640
     /// The simulator's stand-in computers (tools/mock-ferry.py), used with the launch argument -mock.
     static let mockMachine = URL(string: "http://127.0.0.1:47271/ferry/")!
     static let poll: Duration = .seconds(5)            // the PWA's POLL
@@ -124,6 +126,11 @@ struct FerryApp: App {
                     SetupView(model: model, link: setupLink, done: { setupLink = nil }, tryDemo: startDemo)
                 }
             }
+            // An iPad's window can be any width: past a large iPhone's, the column stays readable and the send bar
+            // stays a bar, centred, rather than one button across a landscape screen
+            .frame(maxWidth: Self.columnWidth)
+            .frame(maxWidth: .infinity)
+            .background(Theme.background.ignoresSafeArea())
             .tint(Theme.primary)
             // Add Device's QR code, scanned with the Camera: the universal link to nightdrive.sh's add page
             .onOpenURL(perform: opened)

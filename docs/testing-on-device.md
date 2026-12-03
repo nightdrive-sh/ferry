@@ -80,6 +80,11 @@ for Add Device's QR code in the Camera).
       note it: the app would then need `NSLocalNetworkUsageDescription`.
 - [ ] Light and dark appearance both follow the system. Large text (Settings › Display & Brightness › Text Size) keeps
       everything readable, and Send Clipboard shortens to "Send".
+- [ ] **On an iPad** (iPadOS 26), with Windowed Apps and with Full Screen Apps (Settings › Multitasking & Gestures):
+      Ferry opens upright in landscape and in portrait, and turns with the iPad; a window resized narrow, wide or tall
+      lays out to fit it, its column centred at most about 640 points wide. An iPad that ran the iPhone-only build may
+      reopen Ferry in that build's tall window: it resizes like any other. Settings, Aa's sheet, + and the share sheet
+      open and work there too.
 
 ## Notifications
 
