@@ -16,7 +16,7 @@ import Observation
         }
     }
     /// The Received row a tapped notification opened (`Received.id`), until the view lets it go.
-    public private(set) var highlighted: String?
+    public internal(set) var highlighted: String?
     /// Received rows whose file is on its way to the phone, for the row's spinner.
     public private(set) var loading: Set<String> = []
     /// A poll has heard from the computers (or found them unreachable) since launch: until then an empty list means
@@ -29,10 +29,13 @@ import Observation
 
     let backend: any FerryBackend
     private let store: MachineStore
-    private let now: @Sendable () -> Date
+    let now: @Sendable () -> Date
     private let sentHold: Duration
     private var seen: Set<String>
     private var byMachine: [URL: [Received]] = [:]
+    /// Rows shown from a tapped notification before their computer answered (FerryModel+Notices), until it does. Not
+    /// kept on the phone: only a computer's answer is.
+    var noticed: [Received] = []
     private var sentGeneration = 0
     /// What a failed typed text or file send didn't deliver, for Try again
     private var unsent: [SendPayload]?
@@ -123,10 +126,15 @@ import Observation
     }
 
     /// A code or a password leaves the list after `Secret.keep` as it leaves the box, also while its computer sleeps
-    private func rebuild() {
+    func rebuild() {
         let now = now()
-        byMachine = byMachine.mapValues { $0.filter { !$0.item.isSecret || now.timeIntervalSince($0.item.time) < Secret.keep } }
-        received = byMachine.values.joined().filter { !isRemoved($0) }.sorted { $0.item.time > $1.item.time }
+        let fresh = { (r: Received) in !r.item.isSecret || now.timeIntervalSince(r.item.time) < Secret.keep }
+        byMachine = byMachine.mapValues { $0.filter(fresh) }
+        noticed = noticed.filter(fresh)
+        let fetched = Array(byMachine.values.joined())
+        let ids = Set(fetched.map(\.id))
+        received = (fetched + noticed.filter { !ids.contains($0.id) }).filter { !isRemoved($0) }
+            .sorted { $0.item.time > $1.item.time }
     }
 
     private func keep() {
@@ -260,10 +268,12 @@ import Observation
                 status[url] = MachineStatus(reachable: true, idle: r.idle, push: r.push)
                 list.markSeen(url, at: now())
                 byMachine[url] = r.items.filter { $0.to == .phone }.map { Received(item: $0, machine: url, machineName: r.computer) }
+                noticed.removeAll { $0.machine == url }   // the box says whether it is there
             }
         }
         let known = Set(list.machines.map(\.url))
         byMachine = byMachine.filter { known.contains($0.key) }
+        noticed.removeAll { !known.contains($0.machine) }
         let answered = Set(results.compactMap { url, answer in if case .box = answer { url } else { nil } })
         if !removes.isEmpty || !clears.isEmpty || !forgets.isEmpty { await sendPending(to: answered) }
         await deliverWaiting(to: answered)
@@ -412,6 +422,7 @@ import Observation
     private func drop(_ url: URL) {
         status[url] = nil
         byMachine[url] = nil
+        noticed.removeAll { $0.machine == url }
         clears[url] = nil
         removes = removes.filter { $0.machine != url }
         if manual == url { manual = nil }
@@ -505,38 +516,6 @@ import Observation
         }
     }
 
-    // MARK: Notifications
-
-    /// A tapped notification: finds its item (asking the computers again when the last poll hasn't seen it yet) and
-    /// highlights it; a text comes back to be copied, from the notification when it carried the whole text, otherwise
-    /// from the computer. machine is nil when the notification came through an address the app no longer remembers
-    /// (it was reinstalled, or its state reset): the item is then looked for by its id on every computer.
-    public func openNotice(machine: URL?, id: String?, kind: Item.Kind?, text: String?) async -> NoticeResult {
-        guard let id else { return .shown }
-        func find() -> Received? {
-            received.first { $0.item.id == id && (machine == nil || $0.machine == machine) }
-        }
-        if find() == nil { await refreshWaking() }
-        let found = find()
-        if let found { highlighted = found.id }
-        // A code or a password leaves the box once copied: the computer hears of it after the copy, not before. One
-        // that left already (15 minutes, or copied) isn't copied from its notification (docs/protocol.md › Codes and
-        // passwords).
-        if kind == .text, let text, !Secret.looksLike(text) || found != nil {
-            if let found { Task { await copied(found) } }
-            return .copy(text)
-        }
-        if let found, found.item.kind == .text {
-            Task { await copied(found) }
-            return .copy(found.item.text ?? "")
-        }
-        if found != nil { return .shown }
-        if let machine, status[machine]?.reachable == false { return .unreachable(name: name(of: machine)) }
-        return .gone
-    }
-
-    public func clearHighlight() { highlighted = nil }
-
     // MARK: The list
 
     /// A text was copied: a code or a password leaves the box then (docs/protocol.md › Codes and passwords).
@@ -560,7 +539,7 @@ import Observation
     /// Everything empties at once; a computer that doesn't answer is cleared when it does, and only of what was
     /// there at the tap: what it sends afterwards shows.
     public func clearReceived() async {
-        for (url, rows) in byMachine {
+        for (url, rows) in byMachine.merging(Dictionary(grouping: noticed, by: \.machine), uniquingKeysWith: +) {
             if let newest = rows.map({ $0.item.time.timeIntervalSince1970 }).max() { clears[url] = max(clears[url] ?? 0, newest) }
         }
         for r in received { dropDownload(r.id) }
