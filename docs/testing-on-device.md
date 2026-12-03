@@ -104,6 +104,11 @@ notification itself shows can only be seen here.
       code, also in Notification Center. Tapping it copies the code all the same, and the code leaves Received (and
       `ferry list` on the computer). A code not copied leaves both after 15 minutes; a code copied from Received in the
       app, or in the PWA, leaves at once.
+- [ ] **A code opened from its notification shows at once**, with another computer asleep: once with Ferry swiped away
+      in the app switcher (a cold start), once with it in the background for a few minutes. The tap opens Ferry with the
+      code's row already there and highlighted, not after seconds, and "Copied" follows within a second or two (the
+      phone's Tailscale waking). The notification has no Copy button, also when long-pressed: iOS doesn't let a
+      notification's action write the clipboard, so only the tap copies.
 - [ ] An image and a file (`ferry send photo.jpg`) each notify with the file's name.
 - [ ] A tap on the text's notification opens Ferry with the item highlighted, says "Copied", and the code is on the
       clipboard. The same with a long text (over ~2,500 characters): the whole text is copied, not the preview.
