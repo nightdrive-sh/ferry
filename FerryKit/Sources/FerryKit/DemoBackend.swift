@@ -7,6 +7,8 @@ import Foundation
 public actor DemoBackend: FerryBackend {
     public static let macBook = URL(string: "https://macbook.demo.invalid/ferry/")!
     public static let desktop = URL(string: "https://desktop.demo.invalid/ferry/")!
+    /// One of the demo's computers: under `demo.invalid`, which no DNS answers (RFC 2606).
+    static func isDemo(_ url: URL) -> Bool { url.host()?.lowercased().hasSuffix(".demo.invalid") == true }
     /// What MacBook sends back after the first send.
     public static let reply = "Hello from MacBook! Tap a text to copy it."
 

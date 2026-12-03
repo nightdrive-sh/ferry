@@ -6,6 +6,8 @@ public enum SetupAddress {
         case url(URL)
         /// A name without its tailnet ("nightdrive"): the app asks the resolver for the full one (MagicDNS).
         case bareName(String)
+        /// An address, but not of a computer on a tailnet: refused, whoever's link it came in (FER-07).
+        case notTailnet(String)
         case invalid
     }
 
@@ -45,13 +47,28 @@ public enum SetupAddress {
         else { return .invalid }
         c.host = host
         // tailscale serve is HTTPS only; plain HTTP stays only for this device itself, where the simulator's mock runs
-        if c.scheme?.lowercased() != "http" || !(host == "127.0.0.1" || host == "localhost") { c.scheme = "https" }
+        if c.scheme?.lowercased() != "http" || !isLocal(host) { c.scheme = "https" }
         let path = c.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         c.path = path.isEmpty ? mount : "/\(path)/"
         c.query = nil
         c.fragment = nil
-        return c.url.map(Parsed.url) ?? .invalid
+        guard let url = c.url else { return .invalid }
+        return isTailnet(url) ? .url(url) : .notTailnet(host)
     }
+
+    /// Where the app may connect: a machine's MagicDNS name on a tailnet (`<machine>.<tailnet>.ts.net`, over HTTPS, as
+    /// `tailscale serve` publishes Ferry), or this device itself, where the simulator's mock answers plain HTTP. A link
+    /// anyone can send, or another computer's `api/machines`, must not take the clipboard, photos and files to any
+    /// other server (FER-07).
+    public static func isTailnet(_ url: URL) -> Bool {
+        guard let host = url.host()?.lowercased(), let scheme = url.scheme?.lowercased() else { return false }
+        if isLocal(host) { return scheme == "http" || scheme == "https" }
+        let labels = host.split(separator: ".", omittingEmptySubsequences: false)
+        return scheme == "https" && labels.count >= 4 && labels.suffix(2) == ["ts", "net"]
+            && labels.allSatisfy { isLabel(String($0)) }
+    }
+
+    private static func isLocal(_ host: String) -> Bool { host == "127.0.0.1" || host == "localhost" }
 
     /// What a computer is called before it has said its own name: its host's first label, or the whole address.
     public static func shortName(_ url: URL) -> String {

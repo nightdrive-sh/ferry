@@ -60,6 +60,37 @@ import Testing
         #expect(SetupAddress.shortName(URL(string: "http://127.0.0.1:47273/ferry/")!) == "127.0.0.1")
     }
 
+    /// FER-07: a link or a typed address takes the app to a computer on the tailnet only, never to any HTTPS server a
+    /// link names (it would get the clipboard, photos and files sent there).
+    @Test func addLinkToAServerOffTheTailnetIsRefused() {
+        #expect(SetupAddress.parse("https://nightdrive.sh/ferry/add#https://muu.example/ferry/") == .notTailnet("muu.example"))
+        #expect(SetupAddress.parse("https://nightdrive.sh/ferry/add#nightdrive.tail1.ts.net.evil.example")
+            == .notTailnet("nightdrive.tail1.ts.net.evil.example"))
+        #expect(SetupAddress.parse("https://nightdrive.sh/ferry/add#http://192.168.1.20:47270/ferry/") == .notTailnet("192.168.1.20"))
+    }
+
+    @Test func typedAddressOffTheTailnetIsRefused() {
+        #expect(SetupAddress.parse("example.com") == .notTailnet("example.com"))
+        #expect(SetupAddress.parse("https://Evil.Example/ferry/") == .notTailnet("evil.example"))
+        #expect(SetupAddress.parse("100.101.102.103") == .notTailnet("100.101.102.103"))
+        #expect(SetupAddress.parse("ts.net") == .notTailnet("ts.net"))
+        #expect(SetupAddress.parse("tail1.ts.net") == .notTailnet("tail1.ts.net"))   // a tailnet, not a machine on it
+        #expect(SetupAddress.parse("nightdrivets.net") == .notTailnet("nightdrivets.net"))
+    }
+
+    @Test func onTheTailnet() {
+        #expect(SetupAddress.isTailnet(full))
+        #expect(SetupAddress.isTailnet(URL(string: "https://NightDrive.Tail1.TS.NET/ferry/")!))
+        #expect(SetupAddress.isTailnet(URL(string: "http://127.0.0.1:47271/ferry/")!))   // the simulator's mock
+        #expect(SetupAddress.isTailnet(URL(string: "http://localhost:47271/ferry/")!))
+        #expect(!SetupAddress.isTailnet(URL(string: "http://nightdrive.tail1.ts.net/ferry/")!))   // tailscale serve is HTTPS
+        #expect(!SetupAddress.isTailnet(URL(string: "https://muu.example/ferry/")!))
+        #expect(!SetupAddress.isTailnet(URL(string: "https://tail1.ts.net/ferry/")!))
+        #expect(!SetupAddress.isTailnet(URL(string: "https://nightdrive.tail1.ts.net.evil.example/ferry/")!))
+        #expect(!SetupAddress.isTailnet(URL(string: "https://192.168.1.20/ferry/")!))
+        #expect(!SetupAddress.isTailnet(URL(string: "file:///ferry/")!))
+    }
+
     @Test func invalid() {
         #expect(SetupAddress.parse("not a host!") == .invalid)
         #expect(SetupAddress.parse("") == .invalid)

@@ -46,6 +46,22 @@ func three() -> MachineList {
         #expect(l.machines.filter(\.isSetup).count == 1)
     }
 
+    @Test func mergeDropsAddressesOffTheTailnet() {   // FER-07: api/machines can't add any server it names
+        var l = three()
+        l.merge([MachineInfo(url: URL(string: "https://muu.example/ferry/")!, name: "MacBook Air"),
+                 MachineInfo(url: URL(string: "http://office.tail1.ts.net/ferry/")!, name: "Office PC"),
+                 MachineInfo(url: URL(string: "https://office.tail1.ts.net.evil.example/ferry/")!, name: "Office"),
+                 MachineInfo(url: URL(string: "https://studio.tail1.ts.net/ferry/")!, name: "Studio")], at: t0)
+        #expect(l.machines.map(\.name) == ["Nightdrive", "MacBook", "Mini", "Studio"])
+    }
+
+    @Test func mergeKeepsTheMockAndTheDemo() {
+        var l = MachineList()
+        l.merge([MachineInfo(url: URL(string: "http://127.0.0.1:47271/ferry/")!, name: "MacBook"),
+                 MachineInfo(url: DemoBackend.desktop, name: "Desktop")], at: t0)
+        #expect(l.machines.count == 2)
+    }
+
     @Test func forgetStaleAfterSevenDays() {
         var l = three()
         l.markSeen(nd, at: t0 + 86400)                         // seen 6 days before `now`

@@ -53,8 +53,16 @@ public struct MachineList: Codable, Equatable, Sendable {
         }
     }
 
+    /// The computers another one listed (`api/machines`). Only addresses on the tailnet are taken: a computer, or
+    /// whatever answers as one, can't add a server elsewhere for things to be sent to (FER-07).
     public mutating func merge(_ found: [MachineInfo], at time: Date) {
-        for m in found { add(m.url, name: m.name, at: time, asSetup: false) }
+        for m in found where Self.accepts(m.url) { add(m.url, name: m.name, at: time, asSetup: false) }
+    }
+
+    /// An address the app keeps as a computer: one on the tailnet, or the demo's pretend ones, which `.invalid` keeps
+    /// from ever reaching a real server.
+    public static func accepts(_ url: URL) -> Bool {
+        SetupAddress.isTailnet(url) || DemoBackend.isDemo(url)
     }
 
     public mutating func markSeen(_ url: URL, at time: Date) {

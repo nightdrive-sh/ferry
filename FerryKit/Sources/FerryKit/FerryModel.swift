@@ -339,7 +339,7 @@ import Observation
     /// A computer given by QR code or name: it must answer before it is kept. The first one, or one added with
     /// `asSetup`, becomes the setup computer; Settings › Add a Computer adds one beside it. While a try runs out of time,
     /// it is asked again until `patience` has passed (`waiting` is told once, when the first one does); any other
-    /// failure ends it at once, and so does cancelling.
+    /// failure ends it at once, and so does cancelling. An address off the tailnet is refused before it is asked.
     public func setUp(_ url: URL, asSetup: Bool = true, patience: Duration = .zero, retryAfter: Duration = .seconds(1),
                       waiting: () -> Void = {}) async throws {
         try await setUp(url, asSetup: asSetup, patience: patience, retryAfter: retryAfter, clock: ContinuousClock(),
@@ -351,6 +351,8 @@ import Observation
     func setUp<C: Clock<Duration>>(_ url: URL, asSetup: Bool = true, patience: Duration, retryAfter: Duration, clock: C,
                                    waiting: () -> Void = {}) async throws {
         let url = MachineList.normalized(url)
+        // SetupView refuses these already; here too, so no way in can ask one (FER-07)
+        guard MachineList.accepts(url) else { throw FerryError.notTailnet(host: url.host() ?? url.absoluteString) }
         let end = clock.now.advanced(by: patience)
         var tries = 0
         let name: String

@@ -9,6 +9,8 @@ public enum FerryError: Error, Equatable, Sendable {
     case refused(status: Int, message: String)
     case emptyClipboard
     case noMachine
+    /// Setup was given an address that isn't a computer on a tailnet (FER-07)
+    case notTailnet(host: String)
 
     /// What the app says, in place.
     public var message: String {
@@ -17,6 +19,7 @@ public enum FerryError: Error, Equatable, Sendable {
         case .refused(_, let message): message
         case .emptyClipboard: "Clipboard is empty"
         case .noMachine: "No computer set up"
+        case .notTailnet(let host): "\(host) isn't a computer on your tailnet"
         }
     }
 }
