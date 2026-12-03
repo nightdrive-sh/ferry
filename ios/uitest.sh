@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ios/uitest.sh [-only-testing:FerryUITests/…] [mock flags…] — runs the UI tests in the simulator against a fresh
 # tools/mock-ferry.py and a local push relay (relay/, handing pushes to the simulator with simctl), then prints what
-# reached the fake computers and the simulator's clipboard.
+# reached the fake computers and the simulator's clipboard. A test's own `timing:` lines are printed too.
 #
 #   ios/uitest.sh                                   every UI test
 #   ios/uitest.sh -only-testing:FerryUITests/SendTests --down Nightdrive
@@ -42,7 +42,7 @@ xcrun simctl pbcopy "$SIM" <<< "" || true   # start from an empty clipboard
 xcrun simctl uninstall "$SIM" fi.feature.ferry 2>/dev/null || true
 status=0
 xcodebuild -project Ferry.xcodeproj -scheme Ferry -destination "platform=iOS Simulator,id=$SIM" \
-  -derivedDataPath build/dd "${ONLY[@]+"${ONLY[@]}"}" test 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|\*\* TEST" || status=$?
+  -derivedDataPath build/dd "${ONLY[@]+"${ONLY[@]}"}" test 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|\*\* TEST|^timing:" || status=$?
 
 echo "==> the computers got:"
 cat "$LOG"

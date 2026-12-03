@@ -17,7 +17,8 @@ Notifications work as on a real computer, with the Linux server's own payload(),
 this repo's linux/bin/ferry), when python3-cryptography is there. The app subscribes as usual (an http:// endpoint is
 accepted here, for the local relay), and a test leaves something for the phone with
 POST /mock/leave {"text": …} or {"file": "name.png"} on a computer's port. GET /mock/subs lists its subscriptions,
-DELETE /mock/subs forgets them.
+DELETE /mock/subs forgets them. POST /mock/asleep {"seconds": "30"} makes a computer hold every request that long from
+the next one, as a computer asleep behind Tailscale does until the phone gives up; "0" wakes it.
 """
 import argparse
 import json
@@ -190,6 +191,11 @@ def handler(c, everyone, slow):
             elif self.path == "/mock/cert" and self.command == "DELETE":   # a test's fresh start: no certificate yet
                 with c.lock:
                     c.ready_at = None
+                self.send(200, {"ok": True})
+            elif self.path == "/mock/asleep" and self.command == "POST":
+                seconds = float(json.loads(self.body() or b"{}").get("seconds") or 0)
+                with c.lock:
+                    c.late, c.ready_at = (seconds or None), None
                 self.send(200, {"ok": True})
             elif self.path == "/mock/leave" and self.command == "POST":
                 b = json.loads(self.body() or b"{}")

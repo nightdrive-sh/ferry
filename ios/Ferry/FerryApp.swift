@@ -3,6 +3,7 @@ import ImageIO
 import UIKit
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 @main
 struct FerryApp: App {
@@ -49,6 +50,9 @@ struct FerryApp: App {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-reset") {
             defaults.dictionaryRepresentation().keys.forEach(defaults.removeObject(forKey:))
+            // and with no notifications from the last test: in the simulator they all read "Something arrived", and a
+            // tap on an old one names an address the fresh app never made
+            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         }
         // -seedClipboard TEXT / -seedClipboardImage: the UI tests' clipboard, put there by the app itself. Copied by
         // another app (the test runner), reading it would stop at iOS's Paste prompt, which blocks the app until answered.
