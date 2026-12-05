@@ -129,7 +129,9 @@ def enable():
         print("Ferry is on, and needs Tailscale to be reached: https://tailscale.com/download/linux, then: ferry enable",
               file=sys.stderr)
         return 1
-    err = tailnet.serve(True)
+    # Already published as it should be (tailscaled keeps it): asking again would only fail where another entry in the
+    # serve config needs root (tailnet.needs_root()), since Tailscale takes the whole config at once
+    err = "" if tailnet.serving() else tailnet.serve(True)
     if err:
         print(tailnet.serve_message(err), file=sys.stderr)
         return 1

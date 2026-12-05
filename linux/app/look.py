@@ -103,7 +103,8 @@ ICONS = {
 # Each setup step's icon (bin/ferry's setup_step())
 STEP_ICONS = {"tailscale-missing": "circle-arrow-down", "tailscale-off": "power", "logged-out": "log-in",
               "needs-approval": "shield-check", "tailscale-stopped": "power", "stopped": "power",
-              "https-off": "lock", "not-published": "globe", "operator": "shield-check", "problem": "triangle-alert"}
+              "https-off": "lock", "not-published": "globe", "operator": "shield-check",
+              "serve-root": "shield-check", "problem": "triangle-alert"}
 
 # What the step's link button says
 LINK_TITLES = {"tailscale-missing": "Get Tailscale", "logged-out": "Log In", "needs-approval": "Open Admin Console",

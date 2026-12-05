@@ -2,9 +2,17 @@
 
     python3 -m unittest discover -s tests -p test_setup.py
 """
+import contextlib
+import io
 import unittest
+from unittest import mock
 
-from load import config, server, tailnet
+from load import config, install, push, server, tailnet
+
+# Tailscale 1.104's words when the serve config holds another app's Unix socket, for an operator who can't sudo
+NEEDS_ROOT = ("401 Unauthorized: must be root, or be an operator and able to run 'sudo tailscale' to serve a path or "
+              "Unix socket")
+NO_OPERATOR = "Access denied: serve config denied\n\nUse 'sudo tailscale serve ...' or 'tailscale set --operator=$USER'"
 
 RUNNING = {"BackendState": "Running", "CertDomains": ["pc.tail0.ts.net"],
            "Self": {"DNSName": "pc.tail0.ts.net.", "UserID": 1}}
@@ -73,11 +81,19 @@ class SetupStep(unittest.TestCase):
 
 class PublishProblem(unittest.TestCase):
     def test_operator_rights_missing(self):
-        out = "Access denied: serve config denied\n\nUse 'sudo tailscale serve ...' or 'tailscale set --operator=$USER'"
-        s = tailnet.publish_problem(out, user="jari")
+        s = tailnet.publish_problem(NO_OPERATOR, user="jari")
         self.assertEqual(s["step"], "operator")
         self.assertEqual(s["command"], "sudo tailscale set --operator=jari")
         self.assertEqual(s["action"], "operator")
+
+    def test_another_entry_needs_root(self):
+        # The operator right is there already: asking for it again wouldn't help, sudo once does
+        s = tailnet.publish_problem(NEEDS_ROOT, user="jari")
+        self.assertEqual(s["step"], "serve-root")
+        self.assertEqual(s["command"], f"sudo tailscale serve --bg --https={config.HTTPS_PORT} "
+                                       f"--set-path={config.MOUNT} http://127.0.0.1:{config.PORT}")
+        self.assertEqual(s["action"], "publish")
+        self.assertNotIn("operator", s["command"])
 
     def test_tailscale_s_own_words_and_link(self):
         out = "Serve is not enabled on your tailnet.\nTo enable, visit:\n\n  https://login.tailscale.com/f/serve?node=n1\n"
@@ -109,6 +125,51 @@ class Publish(unittest.TestCase):
         tailnet.serve = self.serve
         self.assertIn("--operator", tailnet.serve_message("Access denied: serve config denied"))
         self.assertEqual(tailnet.serve_message("line one\nline two"), "line two")
+
+    def test_terminal_tells_root_from_operator(self):
+        self.assertIn("--operator", tailnet.serve_message(NO_OPERATOR))
+        msg = tailnet.serve_message(NEEDS_ROOT)
+        self.assertNotIn("--operator", msg)
+        self.assertIn("sudo " + " ".join(tailnet.serve_args()), msg)
+
+
+class Enable(unittest.TestCase):
+    """`ferry enable`'s last part, publishing on the tailnet, with the service's own steps faked."""
+    def enable(self, serving, said):
+        calls = []
+
+        def serve(on):
+            calls.append(on)
+            return said
+        err = io.StringIO()
+        with mock.patch.object(push, "vapid_key", lambda create: True), \
+                mock.patch.object(install, "stop_old", lambda: None), \
+                mock.patch.object(install, "install_unit", lambda: None), \
+                mock.patch.object(install, "install_launcher", lambda: None), \
+                mock.patch.object(tailnet, "systemctl", lambda *a: mock.Mock(returncode=0, stderr="")), \
+                mock.patch.object(install.shutil, "which", lambda name: "/usr/bin/" + name), \
+                mock.patch.object(tailnet, "serving", lambda: serving), \
+                mock.patch.object(tailnet, "serve", serve), \
+                mock.patch.object(tailnet, "url", lambda st=None: "https://pc.tail0.ts.net/ferry/"), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = install.enable()
+        return code, calls, err.getvalue()
+
+    def test_needs_operator(self):
+        code, calls, err = self.enable(serving=False, said=NO_OPERATOR)
+        self.assertEqual((code, calls), (1, [True]))
+        self.assertIn("sudo tailscale set --operator", err)
+
+    def test_another_entry_needs_root(self):
+        code, calls, err = self.enable(serving=False, said=NEEDS_ROOT)
+        self.assertEqual(code, 1)
+        self.assertNotIn("--operator", err)
+        self.assertIn("sudo tailscale serve --bg", err)
+
+    def test_already_published_isnt_asked_again(self):
+        # Where another entry needs root, Ferry's own entry stays published: enable is fine and doesn't send it again
+        code, calls, err = self.enable(serving=True, said=NEEDS_ROOT)
+        self.assertEqual((code, calls, err), (0, [], ""))
 
 
 if __name__ == "__main__":

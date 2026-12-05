@@ -148,9 +148,7 @@ def status():
 def serve(on):
     """Publishes the server on the tailnet (tailscale serve; kept across reboots by tailscaled), or stops that: "", or
     what Tailscale said when it refused (serve_message() for a terminal, publish_problem() for the window)."""
-    args = [f"--https={config.HTTPS_PORT}", f"--set-path={config.MOUNT}"]
-    cmd = ["tailscale", "serve", "--bg", *args, f"http://127.0.0.1:{config.PORT}"] if on else \
-        ["tailscale", "serve", *args, "off"]
+    cmd = serve_args() if on else ["tailscale", "serve", f"--https={config.HTTPS_PORT}", f"--set-path={config.MOUNT}", "off"]
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -159,11 +157,32 @@ def serve(on):
     return "" if res.returncode == 0 else out or f"tailscale serve failed ({res.returncode})"
 
 
+def serve_args():
+    return ["tailscale", "serve", "--bg", f"--https={config.HTTPS_PORT}", f"--set-path={config.MOUNT}",
+            f"http://127.0.0.1:{config.PORT}"]
+
+
+def needs_root(out):
+    """Whether Tailscale refused because its serve config has an entry only root may change. The whole config is sent
+    at once, and a path or a Unix socket in it (another app's, e.g. a socket on another port) makes Tailscale ask for
+    root, or an operator it thinks may sudo, even when this user is an operator: "401 Unauthorized: must be root, or be
+    an operator and able to run 'sudo tailscale' to serve a path or Unix socket". The operator right wouldn't help, so
+    this is told apart from needs_operator(), which its words would match too."""
+    return bool(re.search(r"must be root", out, re.I))
+
+
 def needs_operator(out):
-    return bool(re.search(r"denied|operator", out, re.I))
+    return not needs_root(out) and bool(re.search(r"denied|operator", out, re.I))
+
+
+def root_message():
+    return ("Tailscale's serve config has an entry only root may change (another app's path or Unix socket), so Ferry "
+            f"can't publish itself. Publish it once with sudo, and Tailscale keeps it: sudo {' '.join(serve_args())}")
 
 
 def serve_message(out):
+    if needs_root(out):
+        return root_message()
     if needs_operator(out):
         return "Tailscale needs permission once: sudo tailscale set --operator=$USER, then: ferry enable"
     return out.splitlines()[-1] if out else ""
@@ -172,7 +191,7 @@ def serve_message(out):
 def setup_step(st, have_tailscale, running, served):
     """The first thing in the way, for the window and a desktop's menu (`ferry list --json`): None when nothing is,
     else {step, title, text} with what to do: a command to run, a link to open, an action the window can take itself
-    ("enable", "tailscale-up", "publish", "operator"). Tailscale's own steps come first, since Ferry's need it.
+    ("enable", "tailscale-up", "publish", "operator"). publish_problem() has the steps for when publishing is refused. Tailscale's own steps come first, since Ferry's need it.
     st is `tailscale status --json`'s ({} when tailscaled doesn't answer)."""
     state = st.get("BackendState")
     if not have_tailscale:
@@ -212,8 +231,14 @@ def setup_step(st, have_tailscale, running, served):
 
 def publish_problem(out, user=None):
     """Why tailscale serve refused, as a setup step: Tailscale's own words and the link it gave (e.g. to turn on Serve
-    for the tailnet), or the operator right it needs to publish without sudo."""
+    for the tailnet), the operator right it needs to publish without sudo, or sudo itself when another entry in the
+    serve config needs root."""
     user = user or os.environ.get("USER") or ""
+    if needs_root(out):
+        return {"step": "serve-root", "title": "Publish Ferry once with sudo",
+                "text": "Another app's entry in Tailscale's serve config lets only root change it. Publish Ferry once "
+                        "in a terminal, and Tailscale keeps it:",
+                "command": "sudo " + " ".join(serve_args()), "action": "publish"}
     if needs_operator(out):
         return {"step": "operator", "title": "Let Ferry publish on your tailnet",
                 "text": "Tailscale lets only root publish unless it is told otherwise. Allow it once for this user:",
