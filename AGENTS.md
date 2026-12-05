@@ -153,7 +153,9 @@ installs Ferry from here.
   Mac `.dmg` and the Linux files as its GitHub Release's assets.
 - `ios/build.sh` uploads to TestFlight and spends a build number (`tools/build-number.sh`: a base
   above every number spent before the public history, plus the commit count). Run it only when asked.
-  `ios/build.sh --archive-only` checks the archive without signing or uploading.
+  `ios/build.sh --archive-only` checks the archive without signing or uploading; `--export-only` signs and checks the
+  ipa without uploading. It signs with the API key and the team's distribution keychain (`tools/signing-check.sh`,
+  `tools/profiles.py`, copies of nightdrive-companion's), not Xcode's Apple account, so it works over ssh.
 - `macos/build.sh --release` makes `macos/build/Ferry-<version>-<build number>.dmg`: Developer ID signed (hardened
   runtime, secure timestamp), the app and the `.dmg` notarized and stapled, and checked with Gatekeeper, also as a
   quarantined download. It needs the team's Developer ID Application certificate and `ios/.env`'s App Store Connect API
