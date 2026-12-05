@@ -191,7 +191,8 @@ def serve_message(out):
 def setup_step(st, have_tailscale, running, served):
     """The first thing in the way, for the window and a desktop's menu (`ferry list --json`): None when nothing is,
     else {step, title, text} with what to do: a command to run, a link to open, an action the window can take itself
-    ("enable", "tailscale-up", "publish", "operator"). publish_problem() has the steps for when publishing is refused. Tailscale's own steps come first, since Ferry's need it.
+    ("enable", "tailscale-up", "publish", "operator"). Tailscale's own steps come first, since Ferry's need it, and
+    publish_problem() has the steps for when publishing is refused.
     st is `tailscale status --json`'s ({} when tailscaled doesn't answer)."""
     state = st.get("BackendState")
     if not have_tailscale:
