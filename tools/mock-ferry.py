@@ -16,9 +16,10 @@ after its first one. DELETE /mock/cert on its port makes it new again. It knows 
 Notifications work as on a real computer, with the Linux server's own payload(), encrypt() and vapid_auth() (FERRY_BIN, default
 this repo's linux/bin/ferry), when python3-cryptography is there. The app subscribes as usual (an http:// endpoint is
 accepted here, for the local relay), and a test leaves something for the phone with
-POST /mock/leave {"text": …} or {"file": "name.png"} on a computer's port. GET /mock/subs lists its subscriptions,
-DELETE /mock/subs forgets them. POST /mock/asleep {"seconds": "30"} makes a computer hold every request that long from
-the next one, as a computer asleep behind Tailscale does until the phone gives up; "0" wakes it.
+POST /mock/leave {"text": …} or {"file": "name.png"} on a computer's port, and DELETE /mock/left removes what was left
+so. GET /mock/subs lists its subscriptions, DELETE /mock/subs forgets them. POST /mock/asleep {"seconds": "30"} makes a
+computer hold every request that long from the next one, as a computer asleep behind Tailscale does until the phone
+gives up; "0" wakes it.
 """
 import argparse
 import json
@@ -200,6 +201,10 @@ def handler(c, everyone, slow):
                 with c.lock:
                     c.ready_at = None
                 self.send(200, {"ok": True})
+            elif self.path == "/mock/left" and self.command == "DELETE":   # what the tests left, gone; the seeded items stay
+                with c.lock:
+                    c.items = [it for it in c.items if not it.get("left")]
+                self.send(200, {"ok": True})
             elif self.path == "/mock/asleep" and self.command == "POST":
                 seconds = float(json.loads(self.body() or b"{}").get("seconds") or 0)
                 with c.lock:
@@ -213,6 +218,7 @@ def handler(c, everyone, slow):
                     it["size"] = len(c.files[it["id"]])
                 else:
                     it = item(to="phone", kind="text", text=str(b.get("text") or "hello"))
+                it["left"] = True   # marks it for DELETE /mock/left; a client ignores fields it doesn't know
                 with c.lock:
                     c.items.append(it)
                 self.log(f"left {it.get('text', it.get('name'))!r}")

@@ -21,7 +21,8 @@ final class ReceivedTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["RECEIVED"].waitForExistence(timeout: 10))
         XCTAssertTrue(row("801566").waitForExistence(timeout: 10))
         XCTAssertTrue(row("night-waves.png").exists)
-        XCTAssertTrue(app.online("2/2 online").exists)
+        // Nightdrive comes from MacBook's machine list, so it may answer a moment after MacBook's rows show
+        XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))
     }
 
     /// A code leaves the computer's box once copied (docs/protocol.md › Codes and passwords). Last in the class (the

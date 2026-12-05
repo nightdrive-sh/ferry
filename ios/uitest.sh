@@ -10,6 +10,8 @@ cd "$(dirname "$0")"
 
 # xcode-select points to the Command Line Tools here; switching it would need sudo
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+# php and uv are Homebrew's, which a non-login shell (ssh macbook 'ios/uitest.sh') has no path to
+export PATH="/opt/homebrew/bin:$PATH"
 # The SDK is newer than the installed runtime, so a name= destination finds no "latest" OS: pick the device by id
 SIM=${FERRY_SIM:-$(xcrun simctl list devices available | sed -n 's/^ *iPhone 17 Pro (\([0-9A-F-]*\)).*/\1/p' | head -1)}
 
@@ -41,8 +43,10 @@ xcrun simctl pbcopy "$SIM" <<< "" || true   # start from an empty clipboard
 # A fresh install, so iOS asks for notifications again (NotificationTests answers it)
 xcrun simctl uninstall "$SIM" fi.feature.ferry 2>/dev/null || true
 status=0
+# No diagnostics after a failure: Xcode collects them with an xcrun that ignores DEVELOPER_DIR and fails ("unable to
+# find utility simctl"), and a sysdiagnose would say nothing the test's own failure doesn't
 xcodebuild -project Ferry.xcodeproj -scheme Ferry -destination "platform=iOS Simulator,id=$SIM" \
-  -derivedDataPath build/dd "${ONLY[@]+"${ONLY[@]}"}" test 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|\*\* TEST|^timing:" || status=$?
+  -derivedDataPath build/dd -collect-test-diagnostics never "${ONLY[@]+"${ONLY[@]}"}" test 2>&1 | grep -E "Test (Case|Suite).*(passed|failed)|error:|\*\* TEST|^timing:" || status=$?
 
 echo "==> the computers got:"
 cat "$LOG"

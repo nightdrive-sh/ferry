@@ -10,6 +10,10 @@ final class NotificationTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    /// What these tests left on MacBook goes: ReceivedTests looks for the mock's own rows, which newer ones would push
+    /// off the screen of a lazy list.
+    override func tearDown() { mock("DELETE", "/mock/left") }
+
     func start() {
         // The app starts over with -reset; the mock would still notify the last test's subscription, and a tap on that
         // banner names an address the fresh app never made
