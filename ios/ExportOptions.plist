@@ -6,7 +6,8 @@
 	<string>app-store-connect</string>
 	<key>teamID</key>
 	<string>279G2UNHPN</string>
-	<!-- Exported to disk, not uploaded directly: signing and uploading use different credentials (ios/build.sh) -->
+	<!-- Exported to disk, checked and then uploaded by ios/build.sh. The signing (manual, the distribution keychain and
+	     its App Store profiles) is added by tools/profiles.py into ios/build/ExportOptions.plist -->
 	<key>destination</key>
 	<string>export</string>
 	<key>uploadSymbols</key>

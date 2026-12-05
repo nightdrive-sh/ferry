@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# ios/build.sh [--archive-only] — archives the iPhone app and uploads it to App Store Connect for TestFlight.
+# ios/build.sh [--archive-only | --export-only] — archives the iPhone app and uploads it to App Store Connect for
+# TestFlight.
 #
-# Needs: Xcode with team 279G2UNHPN's Apple account added, and an App Store Connect API key in
-# ~/.appstoreconnect/private_keys/ with ASC_KEY_ID and ASC_ISSUER_ID in the environment or in ios/.env (git-ignored).
-# --archive-only builds without signing or uploading, to check the chain without any credentials.
+# Needs no Apple account in Xcode and no unlocked login keychain (#4406): the team's App Store Connect API key in
+# ~/.appstoreconnect/private_keys/ with ASC_KEY_ID and ASC_ISSUER_ID in the environment or in ios/.env (git-ignored),
+# and the team's distribution keychain, made once per Mac by nightdrive-companion's tools/signing-setup.sh.
+# tools/signing-check.sh checks both first and says in one line what is missing.
+# --archive-only builds without signing or uploading, to check the chain without any credentials; --export-only signs
+# the ipa (ios/build/export) and checks it without uploading, which spends no build number.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,7 +15,18 @@ cd "$(dirname "$0")"
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
 ARCHIVE_ONLY=false
-[ "${1:-}" = "--archive-only" ] && ARCHIVE_ONLY=true
+EXPORT_ONLY=false
+case "${1:-}" in
+  --archive-only) ARCHIVE_ONLY=true ;;
+  --export-only) EXPORT_ONLY=true ;;
+  "") ;;
+  *) echo "usage: ios/build.sh [--archive-only | --export-only]" >&2; exit 2 ;;
+esac
+
+# Before the archive's minutes: a build that can't be signed fails here, in one line
+if [ "$ARCHIVE_ONLY" = false ]; then
+  ../tools/signing-check.sh
+fi
 
 ARCHIVE="$PWD/build/Ferry.xcarchive"
 APP_GROUP=group.fi.feature.ferry
@@ -38,13 +53,13 @@ if [ "$ARCHIVE_ONLY" = true ]; then
   exit 0
 fi
 
-# Credentials from ios/.env unless already in the environment, read with sed rather than sourced
+# Credentials from ios/.env unless already in the environment, read with sed rather than sourced (signing-check.sh has
+# checked them); exported for tools/profiles.py
 ENV_FILE="$PWD/.env"
 env_value() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tr -d '"' | head -1; }
 : "${ASC_KEY_ID:=$(env_value ASC_KEY_ID)}"
 : "${ASC_ISSUER_ID:=$(env_value ASC_ISSUER_ID)}"
-: "${ASC_KEY_ID:?ASC_KEY_ID missing: put it in ios/.env or the environment}"
-: "${ASC_ISSUER_ID:?ASC_ISSUER_ID missing: put it in ios/.env or the environment}"
+export ASC_KEY_ID ASC_ISSUER_ID
 
 # Entitlements reach the export ONLY through the archived app's signature: an unsigned archive carries none, and the
 # app would then run without its App Group (the share and notification extensions would see no machines). So the
@@ -68,14 +83,20 @@ codesign --force --sign - --entitlements build/release-notifications.entitlement
 codesign --force --sign - --entitlements build/release-share.entitlements "$SHARE"
 codesign --force --sign - --entitlements build/release.entitlements "$APP"
 
-# Signing and uploading use DIFFERENT credentials: Xcode's Apple account makes the distribution certificate and
-# profile (-allowProvisioningUpdates); an App Store Connect API key would need the Admin role for cloud signing.
-echo "==> exporting and signing (Xcode's Apple account)"
+# Signed with the distribution keychain's certificate and App Store profiles made for it with the API key, not with
+# Xcode's Apple account: that lives in the login keychain, locked over ssh or signed out, and the export then fails
+# with 'No signing certificate "iOS Distribution" found … No Accounts' (#4406). The key can't use the team's
+# cloud-managed certificate (that needs an Admin key), so the signing is manual, with tools/profiles.py's options.
+echo "==> App Store profiles (API key)"
+../tools/profiles.py ExportOptions.plist build/ExportOptions.plist \
+  fi.feature.ferry fi.feature.ferry.notifications fi.feature.ferry.share
+echo "==> exporting and signing (the distribution keychain)"
 xcodebuild -exportArchive \
   -archivePath "$ARCHIVE" \
-  -exportOptionsPlist ExportOptions.plist \
+  -exportOptionsPlist build/ExportOptions.plist \
   -exportPath "$PWD/build/export" \
-  -allowProvisioningUpdates
+  -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" \
+  -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
 # Checked before the upload, which can't be taken back (the build number is spent): a missing entitlement shows
 # nowhere until notifications simply never arrive
@@ -103,6 +124,11 @@ for bundle in Ferry.app Ferry.app/PlugIns/FerryNotifications.appex; do
   entitlements "$bundle" | grep -q "$TEAM.fi.feature.ferry.shared" ||
     fail "$bundle has no keychain group $TEAM.fi.feature.ferry.shared" "Check its entitlements file and the export's profile."
 done
+
+if [ "$EXPORT_ONLY" = true ]; then
+  echo "==> done: $PWD/build/export/Ferry.ipa (signed, not uploaded)"
+  exit 0
+fi
 
 echo "==> uploading to App Store Connect (API key)"
 xcrun altool --upload-app -f "$PWD/build/export/Ferry.ipa" -t ios \
