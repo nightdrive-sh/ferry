@@ -102,6 +102,7 @@ private actor FakeRelay: PushRelay {
     var live: Set<String> = []
     var failing = false
     var failingDelete = false
+    var cancelled = false           // the caller's task was cancelled mid-request (URLSession's .cancelled)
     var refused: Set<String> = []   // VAPID keys the relay answers 400 to
     var oldRelayGone = false        // the old relay's name no longer resolves
     let base = relay
@@ -109,12 +110,14 @@ private actor FakeRelay: PushRelay {
 
     func setFailing(_ f: Bool) { failing = f }
     func setFailingDelete(_ f: Bool) { failingDelete = f }
+    func setCancelled(_ c: Bool) { cancelled = c }
     func setRefused(_ keys: Set<String>) { refused = keys }
     func setLive(_ ids: Set<String>) { live = ids }
     func setOldRelayGone(_ g: Bool) { oldRelayGone = g }
 
     func register(token: String, env: APNsEnvironment, vapid: String) async throws -> RelayAddress {
         calls.append("register \(token) \(env.rawValue) \(vapid)")
+        if cancelled { throw CancellationError() }
         if failing { throw FerryError.unreachable(machine: "push.nightdrive.sh") }
         if refused.contains(vapid) { throw FerryError.refused(status: 400, message: "Expected a P-256 key") }
         next += 1
@@ -262,6 +265,21 @@ final class TestClock: Sendable {
         await reg.sync(known: [A: "kA"], reachable: [A])   // every poll would hit a relay that is down: wait a minute
         #expect(await relay.calls.count == 1)
         clock.advance(61)
+        await reg.sync(known: [A: "kA"], reachable: [A])
+        #expect(reg.state.records.count == 1)
+    }
+
+    /// A sync from the poll's task, cancelled as Ferry goes to the background, says nothing about the relay: the next
+    /// sync goes ahead rather than waiting a minute (task 4384: the UI tests' phone never subscribed in time)
+    @Test func aCancelledSyncDoesntHoldUpTheNext() async throws {
+        let relay = FakeRelay(), fake = FakeBackend()
+        let (reg, _) = try make(relay, fake)
+        await reg.setEnabled(true)
+        await reg.setToken("t", env: .production)
+        await relay.setCancelled(true)
+        await reg.sync(known: [A: "kA"], reachable: [A])
+        #expect(reg.state.records.isEmpty)
+        await relay.setCancelled(false)
         await reg.sync(known: [A: "kA"], reachable: [A])
         #expect(reg.state.records.count == 1)
     }

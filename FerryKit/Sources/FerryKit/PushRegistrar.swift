@@ -188,6 +188,8 @@ public enum PushPlanner {
                 try await perform(action, keys: keys, reachable: reachable)
             } catch FerryError.refused(let status, _) where status < 500 && status != 429 {
                 continue   // the relay refused this one (a key it won't take): the other computers still get theirs
+            } catch is CancellationError {
+                return     // the poll's task ended (Ferry left the screen): nothing wrong with the relay
             } catch {
                 relayRetry = now().addingTimeInterval(Self.relayBackoff)
                 return
