@@ -163,6 +163,10 @@ def handler(c, everyone, slow):
             self.wfile.write(body)
 
         def route(self):
+            # The body is read before any answer, even a 403 or 404: left in the socket, it would be taken for the
+            # start of the next request on the kept-alive connection ('{"self": true}GET …', a 501), and the app's
+            # next poll would fail
+            self.body()
             c.hold()
             time.sleep(slow)
             u = urllib.parse.urlsplit(self.path)
@@ -176,8 +180,12 @@ def handler(c, everyone, slow):
             return path, dict(urllib.parse.parse_qsl(u.query))
 
         def body(self):
-            n = int(self.headers.get("Content-Length") or 0)
-            return self.rfile.read(n)
+            """Read once per request (one handler serves a whole kept-alive connection, so it is kept with the
+            request's headers): route() reads it before answering, the handlers read it again."""
+            if getattr(self, "_body_of", None) is not self.headers:
+                self._body_of = self.headers
+                self._body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            return self._body
 
         def mock(self):
             """The test's side door, outside /ferry/: True when it answered."""
@@ -266,6 +274,8 @@ def handler(c, everyone, slow):
                 with c.lock:
                     c.subs = [s for s in c.subs if s["endpoint"] != end]
                 self.log(f"unsubscribe {end}")
+                self.send(200, {"ok": True})
+            elif path == "api/unforget":   # nothing is forgotten here (docs/protocol.md › Forgetting a device)
                 self.send(200, {"ok": True})
             elif path == "api/text":
                 b = json.loads(self.body() or b"{}")
