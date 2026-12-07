@@ -10,6 +10,8 @@ struct SendBar: View {
     var afterClipboard: () -> Void = {}
 
     @State private var composing = false
+    /// The text sheet's text, kept here so a swipe down doesn't lose it (#2222)
+    @State private var draft = ""
     @State private var pickingPhotos = false
     @State private var pickingFiles = false
     @State private var photos: [PhotosPickerItem] = []
@@ -50,7 +52,7 @@ struct SendBar: View {
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
         }
-        .sheet(isPresented: $composing) { ComposeSheet(model: model) }
+        .sheet(isPresented: $composing) { ComposeSheet(model: model, text: $draft) }
         .photosPicker(isPresented: $pickingPhotos, selection: $photos, matching: .any(of: [.images, .videos]),
                       preferredItemEncoding: .current)
         .onChange(of: photos) { _, picked in

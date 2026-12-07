@@ -86,6 +86,53 @@ final class SendTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Send Clipboard"].waitForExistence(timeout: 8))
         XCTAssertFalse(field.exists)
     }
+
+    /// A text typed and swiped away is still there on the next Aa, until Cancel throws it away (#2222)
+    func testASwipedDownTextIsKept() {
+        launch()
+        app.buttons["Type a text"].tap()
+        var field = composeField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("not lost")
+        // A swipe on the title bar alone doesn't close the sheet in XCUITest: a long drag down does
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 3))
+        app.buttons["Type a text"].tap()
+        field = composeField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, "not lost")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 3))
+        app.buttons["Type a text"].tap()
+        field = composeField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        XCTAssertNotEqual(field.value as? String, "not lost")
+    }
+
+    /// The computer is picked in the sheet's title, which covers the bar's chip; it holds for that one send (#2222)
+    func testTextGoesToTheComputerPickedInTheSheet() {
+        launch()
+        app.buttons["Type a text"].tap()
+        let field = composeField()
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("picked in the sheet")
+        let title = app.buttons["composeTarget"]
+        XCTAssertEqual(title.label, "Send to MacBook, change computer")
+        title.tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nightdrive'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Send to Nightdrive, change computer"].waitForExistence(timeout: 3))
+        XCTAssertEqual(field.value as? String, "picked in the sheet")
+        app.buttons["Send"].tap()
+        XCTAssertTrue(waitForText("picked in the sheet", on: URL(string: "http://127.0.0.1:47272/ferry/")!))
+        // The hand pick lasted one send: the bar is back on the computer in use
+        XCTAssertTrue(app.buttons["Send to MacBook, change computer"].waitForExistence(timeout: 8))
+    }
+
+    /// By its identifier: a vertical TextField shows as a text field or a text view, and the sheet may not be up yet
+    private func composeField() -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "composeText").firstMatch
+    }
 }
 
 /// With the mock started as `ios/uitest.sh --down Nightdrive` (it sets FERRY_DOWN for the runner).
