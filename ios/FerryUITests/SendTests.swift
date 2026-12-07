@@ -138,24 +138,31 @@ final class SendTests: XCTestCase {
 /// With the mock started as `ios/uitest.sh --down Nightdrive` (it sets FERRY_DOWN for the runner).
 @MainActor
 final class DownTests: XCTestCase {
-    func testASleepingComputerCantBePicked() throws {
+    func testASleepingComputerCanBePickedAndTheSendWaits() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FERRY_DOWN"] == "Nightdrive", "needs uitest.sh --down Nightdrive")
         let app = XCUIApplication()
-        app.launchArguments = ["-reset", "-mock", "-notificationsAsked", "YES"]
+        app.launchArguments = ["-reset", "-mock", "-notificationsAsked", "YES", "-pasteHelpSeen", "YES", "-seedClipboard", "hello"]
         app.launch()
         XCTAssertTrue(app.online("1/2 online").waitForExistence(timeout: 15))
         app.buttons["Send to MacBook, change computer"].tap()
         let nightdrive = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nightdrive'")).firstMatch
         XCTAssertTrue(nightdrive.waitForExistence(timeout: 3))
-        XCTAssertFalse(nightdrive.isEnabled)
         // Its "can't reach" subtitle shows in the menu but isn't exposed to accessibility queries
+        XCTAssertTrue(nightdrive.isEnabled)
+        nightdrive.tap()
+        XCTAssertTrue(app.buttons["Send to Nightdrive, change computer"].waitForExistence(timeout: 5))
+        // The closing menu still covers the button for a moment, and a tap then is lost (seen on an iPad)
+        let send = app.buttons["sendClipboard"]
+        XCTAssertTrue(send.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        send.tap()
+        XCTAssertTrue(app.waitingRow("Nightdrive").waitForExistence(timeout: 15))
     }
 }
 
 /// With nothing answering: `ios/uitest.sh --down MacBook,Nightdrive` (FERRY_DOWN set for the runner).
 @MainActor
 final class OfflineTests: XCTestCase {
-    func testSendClipboardRespondsAtOnceAndSaysWhy() throws {
+    func testSendClipboardRespondsAtOnceAndWaits() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FERRY_DOWN"]?.contains("MacBook") == true,
                           "needs uitest.sh --down MacBook,Nightdrive")
         let app = XCUIApplication()
@@ -165,8 +172,7 @@ final class OfflineTests: XCTestCase {
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         XCTAssertTrue(send.isEnabled)                          // no waiting for a first poll
         send.tap()
-        XCTAssertTrue(app.staticTexts["Can't reach MacBook"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Try again"].exists)
+        XCTAssertTrue(app.waitingRow("MacBook").waitForExistence(timeout: 15))
         XCTAssertTrue(app.online("0/2 online").waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Can't reach your computers. Is Tailscale on?"].waitForExistence(timeout: 10))
     }

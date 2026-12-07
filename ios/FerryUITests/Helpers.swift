@@ -8,6 +8,12 @@ extension XCUIApplication {
     func online(_ value: String) -> XCUIElement {
         buttons.matching(NSPredicate(format: "label == 'Settings' AND value == %@", value)).firstMatch
     }
+
+    /// The row of a send that waits for `machine`. The time left after the name ("Waiting for MacBook · …") tells it
+    /// from Send Clipboard's own "Waiting for MacBook", which shows only for a moment.
+    func waitingRow(_ machine: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Waiting for \(machine) ·")).firstMatch
+    }
 }
 
 extension XCTestCase {
