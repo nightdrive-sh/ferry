@@ -13,7 +13,7 @@ struct SetupView: View {
     @Bindable var model: FerryModel
     /// Adding one more beside the setup computer (from settings)
     var adding = false
-    /// Connects to that computer as soon as it is shown, as if its QR code had been scanned
+    /// Tries that computer as soon as it is shown, asking first when it may not be the owner's (MachineList.question)
     var link: OpenedLink?
     var done: () -> Void = {}
     /// The demo's way in, on the first launch only: "Try without a computer"
@@ -29,6 +29,8 @@ struct SetupView: View {
     @State private var waitingFor: String?
     /// The host being connected to: shown while it is asked, so a link from outside can't add a computer unseen
     @State private var connectingTo: String?
+    /// The computer setup asks about before it connects
+    @State private var asking: (url: URL, question: SetupQuestion)?
     @State private var attempt: Task<Void, Never>?
     @FocusState private var nameFocused: Bool
 
@@ -43,12 +45,15 @@ struct SetupView: View {
             }
             .padding(.horizontal, 24)
             Spacer()
-            if typing { nameField }
+            if typing, asking == nil { nameField }
             if let problem {
                 Text(problem).font(.subheadline).foregroundStyle(Theme.away).multilineTextAlignment(.center)
                     .padding(.horizontal, 24)
             }
-            if let waitingFor {
+            if let asking {
+                SetupQuestionView(question: asking.question, host: asking.url.host() ?? asking.url.absoluteString,
+                                  connect: { start { await connect(asking.url) } }, cancel: decline)
+            } else if let waitingFor {
                 waiting(waitingFor)
             } else if checking {
                 ProgressView {
@@ -82,7 +87,7 @@ struct SetupView: View {
         .background(Theme.background)
         .sheet(isPresented: $scanning) { scanner }
         .task(id: link) {
-            if let link { use(link.url.absoluteString) }
+            if let link { use(link.url.absoluteString, opened: true) }
         }
         .onDisappear { attempt?.cancel() }
     }
@@ -158,18 +163,34 @@ struct SetupView: View {
         checking = false
         waitingFor = nil
         connectingTo = nil
+        asking = nil
     }
 
-    private func use(_ input: String) {
+    /// Cancel under the question: a link's view goes with it, and so does the link, which would otherwise ask again when
+    /// setup is next shown (after the demo).
+    private func decline() {
+        cancel()
+        if link != nil { done() }
+    }
+
+    /// One try at a time: a new one ends whatever the last was doing or asking.
+    private func start(_ work: @escaping () async -> Void) {
         problem = nil
         cancel()
         attempt = Task {
             checking = true
             // A cancelled try leaves the state alone: Cancel has reset it, or a newer link's try owns it
             defer { if !Task.isCancelled { checking = false; waitingFor = nil; connectingTo = nil } }
+            await work()
+        }
+    }
+
+    /// `opened`: from a link opened outside the app, not scanned or typed here.
+    private func use(_ input: String, opened: Bool = false) {
+        start {
             switch SetupAddress.parse(input) {
             case .url(let url):
-                await connect(url)
+                await askOrConnect(url, opened: opened)
             case .bareName(let bare):
                 let resolved = await NameResolver.fullName(for: bare)
                 guard !Task.isCancelled else { return }
@@ -177,7 +198,7 @@ struct SetupView: View {
                     problem = "Type the full name, like computer.tailXXXX.ts.net"
                     return
                 }
-                await connect(url)
+                await askOrConnect(url, opened: opened)
             case .notTailnet(let host):
                 // FER-07: a link anyone can send names any server; only the owner's tailnet is Ferry's
                 problem = "\(host) isn't a computer on your tailnet. Ferry connects only to names like computer.tailXXXX.ts.net."
@@ -185,6 +206,14 @@ struct SetupView: View {
                 problem = "That isn't a computer's name or address."
             }
         }
+    }
+
+    /// Funnel puts anyone's ts.net name on the internet, so one that may not be the owner's isn't even asked its name
+    /// before the user says so.
+    private func askOrConnect(_ url: URL, opened: Bool) async {
+        guard let question = model.list.question(for: url, opened: opened) else { return await connect(url) }
+        nameFocused = false
+        asking = (url, question)
     }
 
     private func connect(_ url: URL) async {

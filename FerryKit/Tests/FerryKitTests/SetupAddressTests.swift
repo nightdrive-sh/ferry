@@ -91,6 +91,14 @@ import Testing
         #expect(!SetupAddress.isTailnet(URL(string: "file:///ferry/")!))
     }
 
+    @Test func tailnet() {
+        #expect(SetupAddress.tailnet(of: full) == "tail1.ts.net")
+        #expect(SetupAddress.tailnet(of: URL(string: "https://NightDrive.Tail1.TS.net/ferry/")!) == "tail1.ts.net")
+        #expect(SetupAddress.tailnet(of: DemoBackend.macBook) == "demo.invalid")
+        #expect(SetupAddress.tailnet(of: URL(string: "http://127.0.0.1:47271/ferry/")!) == "127.0.0.1")
+        #expect(SetupAddress.tailnet(of: URL(string: "http://localhost:47271/ferry/")!) == "localhost")
+    }
+
     @Test func invalid() {
         #expect(SetupAddress.parse("not a host!") == .invalid)
         #expect(SetupAddress.parse("") == .invalid)

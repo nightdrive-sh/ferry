@@ -19,6 +19,11 @@ Ferry runs only inside a [Tailscale](https://tailscale.com) tailnet, and Tailsca
   is refused, and an `api/machines` entry with one is skipped. A link anyone can send must not make a client send the
   clipboard, photos and files to a server of theirs. (The iPhone app's tests also take `http://127.0.0.1`, the
   simulator's mock.)
+- **Another tailnet's computer is asked about.** Tailscale Funnel can put anyone's ts.net name on the internet, so the
+  name alone doesn't say whose it is. Before a client sends anything to an address it is given, it compares the address's
+  tailnet (`<tailnet>.ts.net`) with those of the computers it knows, and asks the user if it is none of them. With no
+  computer known yet, it asks about a link opened from outside the client; a code scanned or a name typed in it is the
+  user's own doing. An `api/machines` entry on another tailnet than the answering computer's is skipped.
 - **Only the owner.** `tailscale serve` adds `Tailscale-User-Login` to every request, and a client can't set it. A computer
   answers only the Tailscale user who owns it. Anyone else gets **403**.
 - **The Host must name the computer** (its tailnet name), otherwise **403**. This keeps a page that rebinds its own name
@@ -156,7 +161,8 @@ each other (they read `idle` for their device lists, and merge `forgotten` into 
 The answering computer (`self: true`), plus the owner's other online computers on the tailnet (not phones) that answer
 `api/ping` at `/ferry/` and aren't forgotten. A computer that is asleep or not running Ferry isn't listed, so a client
 that wants to show it as "can't reach" keeps its own memory of computers it has seen. `forgotten` is the computer's list
-of forgotten devices (› Forgetting a device): a client drops the computers forgotten there from its memory.
+of forgotten devices (› Forgetting a device): a client drops the computers forgotten there from its memory. It takes only
+computers on the answering one's own tailnet (› Network and trust).
 
 The list follows Tailscale's own view of which machines are online, read on every call: a computer that wakes is listed
 within seconds, and one that goes to sleep leaves at once. Only a machine that just came online is asked `api/ping` (one
@@ -395,7 +401,8 @@ https://nightdrive.sh/ferry/add#https://<machine>.<tailnet>.ts.net/ferry/
   page reads the fragment itself.
 - **The iPhone app** claims the page as a universal link: `applinks:nightdrive.sh` in the app, and the site's
   `/.well-known/apple-app-site-association` naming app ID `279G2UNHPN.fi.feature.ferry` for `/ferry/add` (and
-  `/ferry/add/`). The Camera then opens the app, which sets up with that computer, or adds it beside the others.
+  `/ferry/add/`). The Camera then opens the app, which sets up with that computer once the user taps Connect,
+  or adds it beside the others (one on another tailnet only after Add: › Network and trust).
 - **Without the app**, the page says what is needed (the iPhone app, Tailscale on the phone, signed in as the same user)
   and, on other phones, links to the base URL with the fragment `#added`: the computer's own web page, which then knows
   the phone was just added with Add Device (› Forgetting a device) and takes the fragment off.

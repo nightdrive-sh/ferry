@@ -31,6 +31,18 @@ import Testing
         #expect(await fake.calls.isEmpty)
     }
 
+    @Test func aComputerCantBringInAnotherTailnets() async throws {
+        let fake = FakeBackend()
+        await fake.set(nd, name: "Nightdrive", idle: 0)
+        await fake.set(mac, name: "MacBook", idle: 50)
+        await fake.setFound([MachineInfo(url: nd, name: "Nightdrive", isSelf: true), MachineInfo(url: mac, name: "MacBook"),
+                             MachineInfo(url: evil, name: "Mini")])
+        let m = try model(fake, machines: [])
+        try await m.setUp(nd)
+        #expect(m.list.machines.map(\.url) == [nd, mac])
+        #expect(await !fake.calls.contains { $0.contains("evil") })
+    }
+
     // A computer just set up answers once tailscaled has its HTTPS certificate, about 37 s after it is published: until
     // then every try runs out of time, and setup keeps asking for as long as it is patient
     @Test func setUpWaitsForAComputerGettingItsCertificate() async throws {

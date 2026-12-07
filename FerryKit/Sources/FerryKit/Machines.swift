@@ -23,6 +23,14 @@ public struct MachineStatus: Hashable, Sendable {
     }
 }
 
+/// What setup asks before it connects to a computer.
+public enum SetupQuestion: Equatable, Sendable {
+    /// The phone's first computer, from a link opened outside the app: there is nothing to compare its tailnet with.
+    case firstComputer
+    /// On another tailnet than the computers the phone knows.
+    case otherTailnet
+}
+
 public struct MachineList: Codable, Equatable, Sendable {
     public private(set) var machines: [KnownMachine] = []
 
@@ -53,10 +61,22 @@ public struct MachineList: Codable, Equatable, Sendable {
         }
     }
 
-    /// The computers another one listed (`api/machines`). Only addresses on the tailnet are taken: a computer, or
-    /// whatever answers as one, can't add a server elsewhere for things to be sent to (FER-07).
-    public mutating func merge(_ found: [MachineInfo], at time: Date) {
-        for m in found where Self.accepts(m.url) { add(m.url, name: m.name, at: time, asSetup: false) }
+    /// The computers another one, `source`, listed (`api/machines`). Only addresses on its own tailnet are taken: a
+    /// computer, or whatever answers as one, can't add a server elsewhere for things to be sent to (FER-07). The others
+    /// are skipped without asking: this runs in the background, and such a computer can still be added by its link.
+    public mutating func merge(_ found: [MachineInfo], from source: URL, at time: Date) {
+        let tailnet = SetupAddress.tailnet(of: source)
+        for m in found where Self.accepts(m.url) && SetupAddress.tailnet(of: m.url) == tailnet {
+            add(m.url, name: m.name, at: time, asSetup: false)
+        }
+    }
+
+    /// What to ask before connecting to `url`, nil to connect at once. `opened`: it came in a link opened outside the
+    /// app, which anyone can send; a code scanned or a name typed in the app is the user's own doing.
+    public func question(for url: URL, opened: Bool) -> SetupQuestion? {
+        if machines.isEmpty { return opened ? .firstComputer : nil }
+        let tailnet = SetupAddress.tailnet(of: url)
+        return machines.contains { SetupAddress.tailnet(of: $0.url) == tailnet } ? nil : .otherTailnet
     }
 
     /// An address the app keeps as a computer: one on the tailnet, or the demo's pretend ones, which `.invalid` keeps

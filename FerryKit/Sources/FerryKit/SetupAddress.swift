@@ -68,6 +68,15 @@ public enum SetupAddress {
             && labels.allSatisfy { isLabel(String($0)) }
     }
 
+    /// The tailnet an address is on (`tail1234.ts.net`), to tell the owner's from another's: Tailscale Funnel puts anyone's
+    /// ts.net name on the internet, so the name alone doesn't say whose computer it is. The demo's computers are on one
+    /// of their own, and a local address is its own (the UI tests' other tailnet is `localhost` beside `127.0.0.1`).
+    static func tailnet(of url: URL) -> String? {
+        guard let host = url.host()?.lowercased() else { return nil }
+        if isLocal(host) { return host }
+        return host.split(separator: ".").suffix(DemoBackend.isDemo(url) ? 2 : 3).joined(separator: ".")
+    }
+
     private static func isLocal(_ host: String) -> Bool { host == "127.0.0.1" || host == "localhost" }
 
     /// What a computer is called before it has said its own name: its host's first label, or the whole address.

@@ -313,7 +313,7 @@ import Observation
         for m in ordered {
             do {
                 let found = try await backend.machines(m.url)
-                list.merge(found.machines, at: now())
+                list.merge(found.machines, from: m.url, at: now())
                 var gone = found.forgotten
                 // Set up again by hand: brought back
                 if let back = bringingBack.flatMap(MachineList.device), gone.contains(back),

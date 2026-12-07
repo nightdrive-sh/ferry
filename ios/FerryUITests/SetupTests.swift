@@ -50,10 +50,27 @@ final class SetupTests: XCTestCase {
     /// Add Device's QR code in the Camera: nightdrive.sh's add page, a universal link with the address in its fragment.
     func link(_ address: String) -> URL { URL(string: "https://nightdrive.sh/ferry/add#" + address)! }
 
+    /// A link opened on a fresh install asks first: there is no computer yet whose tailnet it could be compared with.
+    func openFirst(_ app: XCUIApplication, _ url: URL) {
+        app.open(url)
+        XCTAssertTrue(app.buttons["Connect"].waitForExistence(timeout: 5))
+        app.buttons["Connect"].tap()
+    }
+
+    func keep(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testTheAddPageSetsUpAFreshInstall() {
         let app = launch(["-reset"])
         XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
         app.open(link("http://127.0.0.1:47271/ferry/"))
+        XCTAssertTrue(app.staticTexts["Connect to 127.0.0.1?"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["RECEIVED"].waitForExistence(timeout: 2))   // not before Connect
+        app.buttons["Connect"].tap()
         XCTAssertTrue(app.staticTexts["RECEIVED"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))
     }
@@ -70,6 +87,52 @@ final class SetupTests: XCTestCase {
         XCTAssertTrue(app.online("2/2 online").exists)
     }
 
+    func testTheFirstLinkCancelledSetsNothingUp() {
+        let app = launch(["-reset"])
+        XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
+        app.open(link("https://nightdrive.tail1234.ts.net/ferry/"))
+        XCTAssertTrue(app.staticTexts["Connect to nightdrive.tail1234.ts.net?"].waitForExistence(timeout: 5))
+        keep(app, "first-computer")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["RECEIVED"].exists)
+    }
+
+    // The mock computers are all on 127.0.0.1, which the app takes for one tailnet, and localhost for another
+
+    func testALinkFromTheSameTailnetAddsWithoutAsking() {
+        // Studio, which the others don't list, answering at once
+        mock("POST", "/mock/asleep", ["seconds": "0"], port: 47273)
+        addTeardownBlock { @MainActor in self.mock("POST", "/mock/asleep", ["seconds": "40"], port: 47273) }
+        let app = launch(["-reset", "-mock", "-pasteHelpSeen", "YES"])
+        XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))
+        app.open(link("http://127.0.0.1:47273/ferry/"))
+        XCTAssertTrue(app.online("3/3 online").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Add a Computer"].waitForNonExistence(timeout: 5))
+    }
+
+    func testALinkFromAnotherTailnetAsksAndAddAddsIt() {
+        let app = launch(["-reset", "-mock", "-pasteHelpSeen", "YES"])
+        XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))
+        app.open(link("http://localhost:47272/ferry/"))
+        XCTAssertTrue(app.staticTexts["Add localhost?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["It's on another tailnet than your computers."].exists)
+        app.buttons["Add"].tap()
+        XCTAssertTrue(app.staticTexts["Add a Computer"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.online("3/3 online").waitForExistence(timeout: 10))
+    }
+
+    func testALinkFromAnotherTailnetCancelledAddsNothing() {
+        let app = launch(["-reset", "-mock", "-pasteHelpSeen", "YES"])
+        XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))
+        app.open(link("https://evil.tail9999.ts.net/ferry/"))
+        XCTAssertTrue(app.staticTexts["Add evil.tail9999.ts.net?"].waitForExistence(timeout: 5))
+        keep(app, "other-tailnet")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.staticTexts["Add a Computer"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 5))
+    }
+
     /// Studio, the mock's computer just set up: it answers 40 s after its first request, as a new computer does once
     /// tailscaled has its HTTPS certificate. Its link is scanned before that, and setup waits for it, saying why.
     func studioLink() -> URL {
@@ -80,13 +143,10 @@ final class SetupTests: XCTestCase {
     func testTheAddPageWaitsForAComputerGettingItsCertificate() {
         let app = launch(["-reset", "-pasteHelpSeen", "YES"])
         XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
-        app.open(studioLink())
+        openFirst(app, studioLink())
         XCTAssertTrue(app.staticTexts["Waiting for 127.0.0.1…"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'A computer just set up'")).firstMatch.exists)
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "waiting"
-        shot.lifetime = .keepAlways
-        add(shot)
+        keep(app, "waiting")
         XCTAssertTrue(app.staticTexts["RECEIVED"].waitForExistence(timeout: 50))
         XCTAssertTrue(app.online("Studio").waitForExistence(timeout: 10))   // one computer: its name
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Can't reach\"")).firstMatch.exists)
@@ -95,7 +155,7 @@ final class SetupTests: XCTestCase {
     func testCancellingTheWaitForAComputer() {
         let app = launch(["-reset", "-pasteHelpSeen", "YES"])
         XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
-        app.open(studioLink())
+        openFirst(app, studioLink())
         XCTAssertTrue(app.staticTexts["Waiting for 127.0.0.1…"].waitForExistence(timeout: 15))
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 3))
@@ -106,7 +166,7 @@ final class SetupTests: XCTestCase {
     func testAWrongAddressIsSaidAtOnce() {   // nothing listens there: no waiting a minute for it
         let app = launch(["-reset"])
         XCTAssertTrue(app.buttons["Scan QR Code"].waitForExistence(timeout: 5))
-        app.open(link("http://127.0.0.1:47279/ferry/"))
+        openFirst(app, link("http://127.0.0.1:47279/ferry/"))
         XCTAssertTrue(app.staticTexts["Can't reach that computer. Is Tailscale on, the computer awake, and Ferry running on it?"]
             .waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Waiting for 127.0.0.1…"].exists)
@@ -119,10 +179,7 @@ final class SetupTests: XCTestCase {
         app.open(link("https://muu.example/ferry/"))
         let refused = app.staticTexts["muu.example isn't a computer on your tailnet. Ferry connects only to names like computer.tailXXXX.ts.net."]
         XCTAssertTrue(refused.waitForExistence(timeout: 5))
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "refused"
-        shot.lifetime = .keepAlways
-        add(shot)
+        keep(app, "refused")
         XCTAssertTrue(app.buttons["Scan QR Code"].exists)   // nothing set up
         XCTAssertFalse(app.staticTexts["RECEIVED"].exists)
     }
@@ -133,7 +190,7 @@ final class SetupTests: XCTestCase {
         XCTAssertTrue(tryIt.waitForExistence(timeout: 5))
         tryIt.tap()
         XCTAssertTrue(app.buttons["Leave Demo"].waitForExistence(timeout: 5))
-        app.open(link("http://127.0.0.1:47271/ferry/"))
+        openFirst(app, link("http://127.0.0.1:47271/ferry/"))
         XCTAssertTrue(app.buttons["Leave Demo"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["RECEIVED"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.online("2/2 online").waitForExistence(timeout: 10))

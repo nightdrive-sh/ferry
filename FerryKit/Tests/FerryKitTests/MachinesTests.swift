@@ -5,13 +5,15 @@ import Testing
 let mac = URL(string: "https://macbook.tail1.ts.net/ferry/")!
 let nd = URL(string: "https://nightdrive.tail1.ts.net/ferry/")!
 let mini = URL(string: "https://mini.tail1.ts.net/ferry/")!
+/// Another tailnet's computer, which Funnel could put on the internet
+let evil = URL(string: "https://evil.tail9999.ts.net/ferry/")!
 let t0 = Date(timeIntervalSince1970: 1_800_000_000)
 
 /// Nightdrive set up first, then MacBook and Mini found.
 func three() -> MachineList {
     var l = MachineList()
     l.add(nd, name: "Nightdrive", at: t0, asSetup: true)
-    l.merge([MachineInfo(url: mac, name: "MacBook"), MachineInfo(url: mini, name: "Mini")], at: t0)
+    l.merge([MachineInfo(url: mac, name: "MacBook"), MachineInfo(url: mini, name: "Mini")], from: nd, at: t0)
     return l
 }
 
@@ -19,7 +21,7 @@ func three() -> MachineList {
     @Test func trailingSlashIsOneMachine() {   // Review Focus 2
         var l = MachineList()
         l.add(URL(string: "https://NightDrive.tail1.ts.net/ferry")!, name: "Nightdrive", at: t0, asSetup: true)
-        l.merge([MachineInfo(url: nd, name: "Nightdrive", isSelf: true)], at: t0)
+        l.merge([MachineInfo(url: nd, name: "Nightdrive", isSelf: true)], from: nd, at: t0)
         #expect(l.machines.count == 1)
         #expect(l.machines[0].url == nd)
     }
@@ -32,7 +34,7 @@ func three() -> MachineList {
 
     @Test func mergeUpdatesNameAndSeen() {
         var l = three()
-        l.merge([MachineInfo(url: mac, name: "MacBook Pro")], at: t0 + 60)
+        l.merge([MachineInfo(url: mac, name: "MacBook Pro")], from: nd, at: t0 + 60)
         let m = l.machines.first { $0.url == mac }
         #expect(m?.name == "MacBook Pro")
         #expect(m?.lastSeen == t0 + 60)
@@ -41,7 +43,7 @@ func three() -> MachineList {
 
     @Test func mergeAddsNew() {
         var l = three()
-        l.merge([MachineInfo(url: URL(string: "https://office.tail1.ts.net/ferry/")!, name: "Office PC")], at: t0)
+        l.merge([MachineInfo(url: URL(string: "https://office.tail1.ts.net/ferry/")!, name: "Office PC")], from: nd, at: t0)
         #expect(l.machines.count == 4)
         #expect(l.machines.filter(\.isSetup).count == 1)
     }
@@ -51,15 +53,49 @@ func three() -> MachineList {
         l.merge([MachineInfo(url: URL(string: "https://muu.example/ferry/")!, name: "MacBook Air"),
                  MachineInfo(url: URL(string: "http://office.tail1.ts.net/ferry/")!, name: "Office PC"),
                  MachineInfo(url: URL(string: "https://office.tail1.ts.net.evil.example/ferry/")!, name: "Office"),
-                 MachineInfo(url: URL(string: "https://studio.tail1.ts.net/ferry/")!, name: "Studio")], at: t0)
+                 MachineInfo(url: URL(string: "https://studio.tail1.ts.net/ferry/")!, name: "Studio")], from: nd, at: t0)
         #expect(l.machines.map(\.name) == ["Nightdrive", "MacBook", "Mini", "Studio"])
+    }
+
+    @Test func mergeDropsAnotherTailnetsComputers() {   // Funnel: a ts.net name may be anyone's
+        var l = three()
+        l.merge([MachineInfo(url: evil, name: "MacBook"),
+                 MachineInfo(url: URL(string: "https://Studio.TAIL1.ts.net/ferry/")!, name: "Studio")], from: nd, at: t0)
+        #expect(l.machines.map(\.name) == ["Nightdrive", "MacBook", "Mini", "Studio"])
+        #expect(!l.machines.contains { $0.url == evil })
     }
 
     @Test func mergeKeepsTheMockAndTheDemo() {
         var l = MachineList()
-        l.merge([MachineInfo(url: URL(string: "http://127.0.0.1:47271/ferry/")!, name: "MacBook"),
-                 MachineInfo(url: DemoBackend.desktop, name: "Desktop")], at: t0)
+        l.merge([MachineInfo(url: URL(string: "http://127.0.0.1:47272/ferry/")!, name: "Nightdrive")],
+                from: URL(string: "http://127.0.0.1:47271/ferry/")!, at: t0)
+        l.merge([MachineInfo(url: DemoBackend.desktop, name: "Desktop")], from: DemoBackend.macBook, at: t0)
         #expect(l.machines.count == 2)
+    }
+
+    @Test func aComputerOnTheSameTailnetIsAddedWithoutAsking() {
+        let office = URL(string: "https://Office.Tail1.ts.net/ferry/")!
+        #expect(three().question(for: office, opened: true) == nil)
+        #expect(three().question(for: office, opened: false) == nil)
+        #expect(three().question(for: nd, opened: true) == nil)   // known already
+    }
+
+    @Test func aComputerOnAnotherTailnetIsAskedAbout() {   // however it was given
+        #expect(three().question(for: evil, opened: true) == .otherTailnet)
+        #expect(three().question(for: evil, opened: false) == .otherTailnet)
+        // The owner's tailnet as a machine's name on another one
+        #expect(three().question(for: URL(string: "https://tail1.tail9999.ts.net/ferry/")!, opened: true) == .otherTailnet)
+    }
+
+    @Test func aTailnetOnceAcceptedIsntAskedAboutAgain() {
+        var l = three()
+        l.add(evil, name: "Work", at: t0, asSetup: false)
+        #expect(l.question(for: URL(string: "https://other.tail9999.ts.net/ferry/")!, opened: true) == nil)
+    }
+
+    @Test func theFirstComputerIsAskedAboutOnlyFromALinkOpenedOutside() {
+        #expect(MachineList().question(for: nd, opened: true) == .firstComputer)
+        #expect(MachineList().question(for: nd, opened: false) == nil)
     }
 
     @Test func forgetStaleAfterSevenDays() {

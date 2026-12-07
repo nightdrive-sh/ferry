@@ -14,7 +14,8 @@ for Add Device's QR code in the Camera).
 - [ ] A fresh install opens to setup. **Scan QR Code** reads the code from Add Device in the computer's Ferry menu, and the
       list appears.
 - [ ] With nightdrive.sh serving `apple-app-site-association`: Add Device's QR code in the **Camera** offers to open
-      Ferry, and Ferry sets up with that computer (a fresh install) or adds it (Settings shows it). In the demo, it leaves
+      Ferry, and Ferry asks "Connect to <machine>.<tailnet>.ts.net?" and sets up with that computer on **Connect** (a
+      fresh install), or adds it without asking (Settings shows it). In the demo, it leaves
       the demo first. The same code with Ferry not installed opens nightdrive.sh's add page, which names the computer.
 - [ ] A computer new to the tailnet (a name with no certificate yet), its Add Device QR code scanned at once after
       Ferry is published: "Waiting for <name>…" with the certificate's explanation, and it is set up within a minute
@@ -23,6 +24,9 @@ for Add Device's QR code in the Camera).
 - [ ] While setup asks a computer, it says "Connecting to <machine>.<tailnet>.ts.net…", and under "Waiting for <name>…"
       the whole name. A link to an address off the tailnet (`https://nightdrive.sh/ferry/add#https://example.com/ferry/`,
       opened from Notes) says "example.com isn't a computer on your tailnet" and adds nothing.
+- [ ] Once set up, a link to another tailnet's name (`https://nightdrive.sh/ferry/add#https://evil.tail9999.ts.net/ferry/`,
+      opened from Notes; best a real Funnel address) asks "Add evil.tail9999.ts.net?" before it connects. **Cancel**
+      closes it and Settings lists the same computers. In **Scan QR Code**, on a fresh install, a code connects at once.
 - [ ] Add Device on the computer (Mac or Linux) goes back to its list by itself once the phone has added it, and its
       QR code doesn't flicker while it waits.
 - [ ] An old computer's QR code (the bare address, before the nightdrive.sh link) still sets up in **Scan QR Code**.
