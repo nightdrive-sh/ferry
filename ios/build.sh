@@ -8,6 +8,7 @@
 # tools/signing-check.sh checks both first and says in one line what is missing.
 # --archive-only builds without signing or uploading, to check the chain without any credentials; --export-only signs
 # the ipa (ios/build/export) and checks it without uploading, which spends no build number.
+# An uploaded build's archive is kept, with its dSYMs, in ~/Library/Developer/Xcode/Archives (tools/keep-archive.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -136,3 +137,6 @@ xcrun altool --upload-app -f "$PWD/build/export/Ferry.ipa" -t ios \
 
 echo "==> uploaded. The build shows in TestFlight after processing (a few minutes):"
 echo "    https://appstoreconnect.apple.com → Ferry: Device Mailbox → TestFlight"
+
+# Last, and never the script's failure: the upload is done and can't be repeated with this build number
+../tools/keep-archive.sh ios "$ARCHIVE" || true

@@ -8,7 +8,8 @@
 # Ferry's Sparkle key (docs/mac-releases.md).
 # Needs the team's Developer ID Application certificate and Ferry's Sparkle key in the keychain, and an App Store
 # Connect API key in ~/.appstoreconnect/private_keys/ with ASC_KEY_ID and ASC_ISSUER_ID in the environment or in
-# ios/.env (git-ignored). Nothing is published: the files stay here.
+# ios/.env (git-ignored). Nothing is published: the files stay here. The build's archive is kept, with its dSYMs, in
+# ~/Library/Developer/Xcode/Archives (tools/keep-archive.sh), unless it is a dry run or reads a local feed.
 #   --beta N        the release is v<version>-beta.N: the build follows Sparkle's beta channel, and its item is on it
 #   --dry-run       nothing goes to Apple: the .dmg isn't notarized, and it and its item go to build/dry-run/
 #   --local-feed U  for trying an update: the app reads U/appcast.xml instead of nightdrive.sh's, the item points to
@@ -303,6 +304,8 @@ ITEM
     echo "==> done: ${out#"$PWD/"}/$name.dmg (notarized, stapled) and ${out#"$PWD/"}/$name.appcast-item.xml"
   fi
   [ -z "$feed" ] || echo "    the feed: ${out#"$PWD/"}/appcast.xml, to be served at $feed"
+  # Only a build that may be handed out, and never the script's failure: the .dmg is finished
+  if [ "$dry_run" = false ] && [ -z "$feed" ]; then ../tools/keep-archive.sh macos "$archive" || true; fi
 }
 
 # Apple's ticket on the .dmg, then Gatekeeper's view of both, as a downloaded copy would get it

@@ -58,8 +58,8 @@ iPhone and Linux apps, adding a phone, the relay, the mock computers). Read the 
   before committing. The remote is `nightdrive-sh/ferry` on GitHub; pushing is the user's decision.
 - `ios/build.sh` uploads to TestFlight and spends a build number: run it only when asked (`--archive-only` and
   `--export-only` upload nothing). `macos/build.sh --release` publishes nothing; the `.dmg` is handed out by Jari.
-- **Releasing** (versions, tags, `linux/release.sh`, the signed builds, what is checked before a Mac build goes to
-  anyone but Jari, the App Store identity): `docs/releasing.md`.
+- **Releasing** (versions, tags, `linux/release.sh`, the signed builds and where their archives are kept, what is
+  checked before 1.0 of the Mac app, the App Store identity): `docs/releasing.md`.
 
 **Conventions**
 - English comments that explain why. Commit messages are English sentences saying what the user gets, e.g. "Ferry for
