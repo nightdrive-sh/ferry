@@ -37,7 +37,9 @@
 #                   update; it is written to ~/.config/ferry/managed, and removing that file lets Ferry update itself
 #
 # For testing a release that isn't on GitHub: FERRY_DOWNLOAD_URL (https, http or file) downloads the tarball from
-# there instead, and only with FERRY_DOWNLOAD_SHA256, the tarball's sha256, which it must match.
+# there instead, and only with FERRY_DOWNLOAD_SHA256, the tarball's sha256, which it must match. Only the address of a
+# release of Ferry's own on GitHub needs none (Ferry 1.0.0 beta 1's update gives just that): its signature is checked,
+# as in step 2.
 #
 # Ferry's update (the button in its window, or `ferry update`) downloads the newer release's install.sh and tarball,
 # checks both against the release's SHA256SUMS and its signature, and runs this script with --from that tarball. Without a
@@ -169,6 +171,14 @@ sys.exit("no release has " + sys.argv[1])' "$ASSET"
   fi
 }
 
+# Whether $1 is exactly the address GitHub gives the tarball of a release of Ferry's (its tag v1.2.3 or v1.2.3-beta.4).
+# The whole address is matched, so nothing that another server, repository or file could hide in fits: no user or port,
+# no .. or %2e in the tag, no query.
+is_release_url() {
+  local base=https://github.com/$REPO/releases/download tag='v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?'
+  [[ $1 =~ ^"$base"/$tag/"$ASSET"$ ]]
+}
+
 # That the release in the folder $1 is one Ferry made: its SHA256SUMS signed with the release key (SHA256SUMS.sig),
 # and its tarball the one SHA256SUMS names. Each refusal is one line, and nothing is installed.
 verify_release() {
@@ -198,7 +208,8 @@ fetch() {
     if [[ -n $from ]]; then
       [[ -f $from ]] || fail "no such file: $from"
       cp "$from" "$dest/$ASSET"
-    elif [[ -n ${FERRY_DOWNLOAD_URL:-} ]]; then
+    elif [[ -n ${FERRY_DOWNLOAD_URL:-} ]] \
+        && { [[ -n ${FERRY_DOWNLOAD_SHA256:-} ]] || ! is_release_url "$FERRY_DOWNLOAD_URL"; }; then
       # A test release, served from wherever (a Mac's http server, a VM's shared folder): only the sha256 it is given
       # vouches for it, so there is none without one
       [[ ${FERRY_DOWNLOAD_SHA256:-} =~ ^[0-9a-fA-F]{64}$ ]] \
@@ -209,7 +220,10 @@ fetch() {
       [[ $(sha256sum "$dest/$ASSET" | cut -d' ' -f1) == "${FERRY_DOWNLOAD_SHA256,,}" ]] \
         || fail "$FERRY_DOWNLOAD_URL isn't the file FERRY_DOWNLOAD_SHA256 names (its sha256 differs): not installed"
     else
-      url=$(release_url "$beta") || fail "couldn't find a release of Ferry"
+      # The release Ferry 1.0.0 beta 1's update found (it gives its address and no sha256), or the latest: both are
+      # trusted only for their signature
+      url=${FERRY_DOWNLOAD_URL:-}
+      [[ -n $url ]] || url=$(release_url "$beta") || fail "couldn't find a release of Ferry"
       say "Downloading Ferry: $url"
       "${CURL[@]}" -fL --progress-bar -o "$dest/$ASSET" "$url" || fail "couldn't download $url"
       # The sums and their signature from the same release, beside the tarball. A release without a signature has
