@@ -11,11 +11,13 @@
 #
 # What it does, in order:
 #   1. Installs what Ferry uses with the distribution's package manager (apt, dnf or pacman, through sudo), only what
-#      is missing: Python and its cryptography module (notifications), wl-clipboard and xclip (the clipboard on Wayland
+#      is missing: Python and its cryptography module (notifications), openssl (the release's signature), wl-clipboard and xclip (the clipboard on Wayland
 #      and X11), notify-send, xprintidle (idle time on X11), qrencode (Add Device's QR code), xdg-utils, gdbus and
 #      xdg-user-dirs; on a computer with a desktop also GTK 4 and its Python bindings, for Ferry's window.
-#   2. Downloads Ferry's latest release from GitHub (with --beta, the latest pre-release too) into ~/.local/lib/ferry,
-#      and links the ferry command into ~/.local/bin.
+#   2. Downloads Ferry's latest release from GitHub (with --beta, the latest pre-release too) with its SHA256SUMS and
+#      their signature, SHA256SUMS.sig, installs it only if the signature is Ferry's release key's (RELEASE_KEY, below)
+#      and the tarball's sha256 is the one SHA256SUMS gives, into ~/.local/lib/ferry, and links the ferry command into
+#      ~/.local/bin.
 #   3. If Tailscale is installed, lets you publish Ferry on your tailnet without sudo: sudo tailscale set --operator=$USER
 #   4. Runs `ferry enable`: Ferry's systemd user service (ferry.service) starts now and with every login, and
 #      tailscale serve publishes it at https://<this computer>.<tailnet>.ts.net/ferry/ for your devices only. Ferry is
@@ -25,7 +27,8 @@
 #
 # Options:
 #   --beta          the latest release, pre-releases included
-#   --from PATH     a release's ferry-linux.tar.gz, or a checkout's linux/ folder, instead of downloading
+#   --from PATH     a release's ferry-linux.tar.gz, or a checkout's linux/ folder, instead of downloading (whoever
+#                   passes it has checked it: Ferry's update and nightdrive.sh's script have)
 #   --no-packages   skip step 1
 #   --no-tray       no tray icon at login (a desktop with its own Ferry menu, like Nightdrive's top bar); it stays off
 #                   across updates, and `ferry tray on` brings it back
@@ -37,7 +40,7 @@
 # there instead, and only with FERRY_DOWNLOAD_SHA256, the tarball's sha256, which it must match.
 #
 # Ferry's update (the button in its window, or `ferry update`) downloads the newer release's install.sh and tarball,
-# checks both against the sha256 GitHub gives for them, and runs this script with --from that tarball. Without a
+# checks both against the release's SHA256SUMS and its signature, and runs this script with --from that tarball. Without a
 # terminal to ask for your password, it asks with the desktop's own dialog (pkexec), and only if a package is missing.
 #
 # To remove Ferry: ferry disable, then rm -r ~/.local/lib/ferry ~/.local/bin/ferry ~/.config/systemd/user/ferry.service
@@ -51,6 +54,9 @@ REPO=nightdrive-sh/ferry
 ASSET=ferry-linux.tar.gz
 LIB=$HOME/.local/lib/ferry
 BIN=$HOME/.local/bin
+# The public half of Ferry's release key (an Ed25519 key's SubjectPublicKeyInfo, base64): linux/release.sh signs each
+# release's SHA256SUMS with its private half. ferry/updates.py pins the same key, and release.sh checks they agree.
+RELEASE_KEY=MCowBQYDK2VwAyEAQNrEenNCd0prGyhBCLHwUGYz6F/XmDJNNC1an1qwVcw=
 
 # What comes from GitHub comes only over HTTPS with TLS 1.2 or newer, also after a redirect (GitHub's downloads are
 # redirects to its storage, and --proto holds for those too): curl would otherwise follow one to plain http
@@ -107,18 +113,18 @@ install_packages() {
   case $manager in
     apt)
       pkgs="python3 python3-cryptography wl-clipboard xclip xprintidle libnotify-bin qrencode xdg-utils libglib2.0-bin
-        xdg-user-dirs curl ca-certificates"
+        xdg-user-dirs curl ca-certificates openssl"
       app="python3-gi gir1.2-gtk-4.0 librsvg2-common" ;;
     dnf)
       # No xprintidle: Fedora hasn't packaged it, and its GNOME and KDE have no X11 session any more
-      pkgs="python3 python3-cryptography wl-clipboard xclip libnotify qrencode xdg-utils glib2 xdg-user-dirs curl"
+      pkgs="python3 python3-cryptography wl-clipboard xclip libnotify qrencode xdg-utils glib2 xdg-user-dirs curl openssl"
       app="python3-gobject gtk4 librsvg2" ;;
     pacman)
-      pkgs="python python-cryptography wl-clipboard xclip xprintidle libnotify qrencode xdg-utils glib2 xdg-user-dirs curl"
+      pkgs="python python-cryptography wl-clipboard xclip xprintidle libnotify qrencode xdg-utils glib2 xdg-user-dirs curl openssl"
       app="python-gobject gtk4 librsvg" ;;
     *)
       fail "no apt, dnf or pacman here. Install Python 3 with cryptography, wl-clipboard, xclip, xprintidle, notify-send,
-qrencode, xdg-utils and gdbus (and for the window PyGObject with GTK 4) yourself, then run this again with --no-packages" ;;
+qrencode, xdg-utils, gdbus and openssl 3 (and for the window PyGObject with GTK 4) yourself, then run this again with --no-packages" ;;
   esac
   has_desktop || app=""
   # shellcheck disable=SC2086
@@ -163,6 +169,24 @@ sys.exit("no release has " + sys.argv[1])' "$ASSET"
   fi
 }
 
+# That the release in the folder $1 is one Ferry made: its SHA256SUMS signed with the release key (SHA256SUMS.sig),
+# and its tarball the one SHA256SUMS names. Each refusal is one line, and nothing is installed.
+verify_release() {
+  local dir=$1 want
+  [[ -s $dir/SHA256SUMS.sig ]] || fail "the release has no signature (SHA256SUMS.sig): not installed"
+  command -v openssl >/dev/null || fail "checking the release's signature needs openssl: install it, then run this again"
+  [[ $(openssl version 2>/dev/null) == "OpenSSL "[3-9]* ]] \
+    || fail "checking the release's signature needs OpenSSL 3 or newer (this is $(openssl version 2>/dev/null))"
+  printf -- '-----BEGIN PUBLIC KEY-----\n%s\n-----END PUBLIC KEY-----\n' "$RELEASE_KEY" >"$dir/release-key.pem"
+  openssl pkeyutl -verify -rawin -pubin -inkey "$dir/release-key.pem" -in "$dir/SHA256SUMS" \
+      -sigfile "$dir/SHA256SUMS.sig" >/dev/null 2>&1 \
+    || fail "the release's signature (SHA256SUMS.sig) isn't Ferry's: not installed"
+  want=$(awk -v n="$ASSET" '$2 == n || $2 == "*" n { print tolower($1); exit }' "$dir/SHA256SUMS")
+  [[ $want =~ ^[0-9a-f]{64}$ ]] || fail "the release's SHA256SUMS has no $ASSET: not installed"
+  [[ $(sha256sum "$dir/$ASSET" | cut -d' ' -f1) == "$want" ]] \
+    || fail "$ASSET isn't the file the release's signed SHA256SUMS names (its sha256 differs): not installed"
+}
+
 # Ferry's files from a checkout's linux/, a tarball or the release, into the folder $2
 fetch() {
   local from=$1 dest=$2 beta=$3 url
@@ -188,6 +212,11 @@ fetch() {
       url=$(release_url "$beta") || fail "couldn't find a release of Ferry"
       say "Downloading Ferry: $url"
       "${CURL[@]}" -fL --progress-bar -o "$dest/$ASSET" "$url" || fail "couldn't download $url"
+      # The sums and their signature from the same release, beside the tarball. A release without a signature has
+      # none to download, which verify_release refuses as such.
+      "${CURL[@]}" -fsSL -o "$dest/SHA256SUMS" "${url%/*}/SHA256SUMS" || fail "couldn't download the release's SHA256SUMS"
+      "${CURL[@]}" -fsSL -o "$dest/SHA256SUMS.sig" "${url%/*}/SHA256SUMS.sig" || rm -f "$dest/SHA256SUMS.sig"
+      verify_release "$dest"
     fi
     tar -xzf "$dest/$ASSET" -C "$dest" 2>/dev/null || fail "$ASSET isn't a Ferry release"
   fi

@@ -27,7 +27,7 @@ jobs:
     container: registry.fedoraproject.org/fedora:44
     steps:
       - name: Install the tools
-        run: dnf -y -q install git-core python3 python3-cryptography ShellCheck tar gzip findutils
+        run: dnf -y -q install git-core python3 python3-cryptography openssl ShellCheck tar gzip findutils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

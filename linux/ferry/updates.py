@@ -1,12 +1,14 @@
 """Updates: Ferry's releases on GitHub, the newest one for this install (a beta install follows pre-releases too).
 
-An update runs code, the release's install.sh (and that asks for root for packages), so nothing runs unchecked: both
-the script and the tarball are downloaded here and must match the sha256 GitHub's releases API gives for them, and the
-script then installs that tarball (--from) rather than fetching its own. That guards the download, not the release
-itself: a release made by someone with the repo's keys passes (signed releases are FER-02's).
+An update runs code, the release's install.sh (and that asks for root for packages), so nothing runs unchecked: the
+release's SHA256SUMS must carry the signature of Ferry's release key (SHA256SUMS.sig, made by linux/release.sh with the
+key whose public half is RELEASE_KEY), both the script and the tarball are downloaded here and must match the sha256
+those signed sums give, and the script then installs that tarball (--from) rather than fetching its own. So a release
+put up by someone with only the GitHub repo's keys, without the release key, installs nothing.
 
 An install another tool updates (Nightdrive pins Ferry's release and its sha256, and `nightdrive update` installs it)
 says so in MANAGED, and then Ferry neither checks for updates nor installs one: it would go round that pin."""
+import base64
 import hashlib
 import json
 import os
@@ -20,6 +22,32 @@ import urllib.parse
 import urllib.request
 
 from . import config
+
+# The public half of Ferry's release key (an Ed25519 key's SubjectPublicKeyInfo, base64), the same one install.sh pins:
+# linux/release.sh checks they agree, and signs each release's SHA256SUMS with its private half
+RELEASE_KEY = "MCowBQYDK2VwAyEAQNrEenNCd0prGyhBCLHwUGYz6F/XmDJNNC1an1qwVcw="
+SUMS = "SHA256SUMS"
+
+
+class Unsigned(ValueError):
+    """A release whose SHA256SUMS the release key didn't sign; its text is the one line `ferry update` says."""
+
+
+def verify_sums(sums, signature):
+    """SHA256SUMS's text checked against its signature: {file name: sha256}, or Unsigned."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import serialization
+    key = serialization.load_der_public_key(base64.b64decode(RELEASE_KEY))
+    try:
+        key.verify(signature, sums)
+    except InvalidSignature:
+        raise Unsigned("has a signature (SHA256SUMS.sig) that isn't Ferry's") from None
+    found = {}
+    for line in sums.decode("utf-8", "replace").splitlines():
+        m = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](.+)", line.strip())
+        if m:
+            found[m.group(2)] = m.group(1).lower()
+    return found
 
 
 def version_key(v):
@@ -55,19 +83,23 @@ def sha256_of(asset):
 
 def newest_release(releases, beta):
     """The newest release with Linux files whose sha256 GitHub gives (its releases API's list), pre-releases only for
-    a beta: {version, tag, tarball, tarball_sha256, script, script_sha256}, or None."""
+    a beta: {version, tag, tarball, tarball_sha256, script, script_sha256, sums, signature}, or None. sums and
+    signature are their download addresses, None where the release has none: update() then refuses it."""
     found = []
     for r in releases:
         if r.get("draft") or (r.get("prerelease") and not beta):
             continue
         assets = {a.get("name"): a for a in r.get("assets") or []}
         tarball, script = assets.get(config.TARBALL) or {}, assets.get("install.sh") or {}
+        sums, signature = assets.get(SUMS) or {}, assets.get(SUMS + ".sig") or {}
         if tarball.get("browser_download_url") and script.get("browser_download_url") \
                 and sha256_of(tarball) and sha256_of(script):
             tag = r.get("tag_name", "")
             found.append({"version": tag.lstrip("v"), "tag": tag,
                           "tarball": tarball["browser_download_url"], "tarball_sha256": sha256_of(tarball),
-                          "script": script["browser_download_url"], "script_sha256": sha256_of(script)})
+                          "script": script["browser_download_url"], "script_sha256": sha256_of(script),
+                          "sums": sums.get("browser_download_url"),
+                          "signature": signature.get("browser_download_url")})
     return max(found, key=lambda r: version_key(r["version"]), default=None)
 
 
@@ -125,9 +157,21 @@ def download(url, path):
     return digest.hexdigest()
 
 
+def signed_sums(new, tmp):
+    """The release's SHA256SUMS, downloaded into tmp and checked against its signature: {file name: sha256}."""
+    if not new.get("sums") or not new.get("signature"):
+        raise Unsigned("has no signature (SHA256SUMS.sig)")
+    paths = os.path.join(tmp, SUMS), os.path.join(tmp, SUMS + ".sig")
+    download(new["sums"], paths[0])
+    download(new["signature"], paths[1])
+    with open(paths[0], "rb") as f, open(paths[1], "rb") as g:
+        return verify_sums(f.read(1 << 16), g.read(1 << 10))
+
+
 def update(check_only=False, fetch=fetch_releases):
     """`ferry update`: the newer release's own install script, run with that release's tarball, as a first install
-    does (the packages it needs, the service restarted); both checked against GitHub's sha256 before anything runs."""
+    does (the packages it needs, the service restarted); both checked against the release's signed SHA256SUMS before
+    anything runs."""
     who = managed_by()
     if who:
         print(f"{who} updates Ferry on this computer: update it there"
@@ -147,11 +191,16 @@ def update(check_only=False, fetch=fetch_releases):
     print(f"Updating Ferry {config.VERSION} to {new['version']}", flush=True)
     tmp = tempfile.mkdtemp()
     try:
+        try:
+            sums = signed_sums(new, tmp)
+        except Unsigned as e:
+            print(f"Ferry {new['version']}'s release {e}: not installed", file=sys.stderr)
+            return 1
         script, tarball = os.path.join(tmp, "install.sh"), os.path.join(tmp, config.TARBALL)
-        for url, path, want in ((new["script"], script, new["script_sha256"]),
-                                (new["tarball"], tarball, new["tarball_sha256"])):
-            if download(url, path) != want:
-                print(f"Ferry {new['version']}'s {os.path.basename(path)} isn't the file GitHub has for the release"
+        for url, path in ((new["script"], script), (new["tarball"], tarball)):
+            name = os.path.basename(path)
+            if name not in sums or download(url, path) != sums[name]:
+                print(f"Ferry {new['version']}'s {name} isn't the file its signed SHA256SUMS names"
                       " (its sha256 differs): not installed", file=sys.stderr)
                 return 1
         return subprocess.run(["bash", script, "--from", tarball]).returncode

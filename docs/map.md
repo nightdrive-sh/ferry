@@ -73,7 +73,8 @@ session needs are in `AGENTS.md`; this is read when work reaches a part.
   Ferry's menu; `install.sh --no-tray`). The `.desktop` names only `application/octet-stream`: naming types from the
   user's own folder would make Ferry their default app. Updates: `ferry update` runs the newer release's own
   `install.sh` (GitHub's releases API, `FERRY_RELEASES` to test against a local one); a pre-release install follows
-  pre-releases.
+  pre-releases. Both it and `install.sh` install only a release whose `SHA256SUMS` carries the release key's signature
+  (`SHA256SUMS.sig`, the key pinned as `RELEASE_KEY` in both; `docs/releasing.md`), and whose files match those sums.
 - `relay/`: the push relay at `https://push.nightdrive.sh` (plain PHP and SQLite), which holds Apple's push key and
   passes on the notifications it can't read. Its API is in `relay/README.md`, its tests: `cd relay && vendor/bin/phpunit`.
   The app moves a computer's subscription by itself when its address is at another relay (`PushPlanner`).

@@ -23,3 +23,7 @@ regexes = [
 [[allowlists]]
 description = "Not a value: a Swift property's type (let key: P256.Signing.PrivateKey)"
 regexes = ['''P256\.Signing\.PrivateKey''']
+
+[[allowlists]]
+description = "The release key's test key: it signs only the test releases of CI and the tests (linux/release.sh with FERRY_SIGNING_KEY), and install.sh refuses what it signs once it pins the real key, whose private half is never in the repo (docs/releasing.md)"
+paths = ['''(^|/)linux/tests/keys/release-test\.key$''']

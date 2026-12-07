@@ -26,7 +26,8 @@ for a in "$@"; do
 done
 (( ${#distros[@]} )) || distros=(ubuntu debian fedora arch)
 
-./release.sh || exit 1
+# Signed with the test key: the machines install it with FERRY_DOWNLOAD_SHA256, which needs no signature
+FERRY_SIGNING_KEY=tests/keys/release-test.key ./release.sh || exit 1
 # The client's tests, built once before the machines (a build that fails stops here, not after the first install)
 DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer} \
   swift build --package-path ../FerryKit --build-tests >/dev/null || { echo "FerryKit's tests don't build" >&2; exit 1; }
