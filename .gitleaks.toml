@@ -27,3 +27,13 @@ regexes = ['''P256\.Signing\.PrivateKey''']
 [[allowlists]]
 description = "The release key's test key: it signs only the test releases of CI and the tests (linux/release.sh with FERRY_SIGNING_KEY), and install.sh refuses what it signs once it pins the real key, whose private half is never in the repo (docs/releasing.md)"
 paths = ['''(^|/)linux/tests/keys/release-test\.key$''']
+
+[[allowlists]]
+description = "Ed25519 public keys (SubjectPublicKeyInfo in base64, always starting MCowBQYDK2VwAyEA): the release key's public half that install.sh and updates.py pin as RELEASE_KEY. A public key is meant to be published"
+regexes = ['''MCowBQYDK2VwAyEA[A-Za-z0-9+/]{43}=''']
+
+[[allowlists]]
+description = "Not a key: release.sh's printf format that wraps the keychain's line in PEM lines (the key itself never is in the repo)"
+condition = "AND"
+paths = ['''(^|/)linux/release\.sh$''']
+regexes = ['''-----BEGIN PRIVATE KEY-----\\n%s\\n''']
