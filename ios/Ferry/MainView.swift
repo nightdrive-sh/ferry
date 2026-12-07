@@ -22,6 +22,9 @@ struct MainView<Bar: View>: View {
     @State private var share: ShareItems?
     @State private var note: String?
     @State private var thumbnails: [String: UIImage] = [:]
+    /// How far the title row moves in from the card's edge to clear an iPad window's controls: nothing on an iPhone, full
+    /// screen, or where the centred column is clear of them
+    @State private var controlsInset: CGFloat = 0
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in   // the ages move on while the screen is open
@@ -97,6 +100,12 @@ struct MainView<Bar: View>: View {
             }
           }
         }
+        // Measured here, not by containerCornerOffset on the row: a list's section header doesn't get the container's corners
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            let corner = proxy.containerCornerInsets.topLeading.width
+            // The corner ends almost at the controls: a little air between them and the icon
+            return corner > 0 ? max(0, corner + 6 - SendBar.sideMargin) : 0
+        } action: { controlsInset = $0 }
         .onChange(of: toast) { _, t in if let t { show(t.text) } }
         .safeAreaInset(edge: .bottom, spacing: 0) { bar() }
         .overlay(alignment: .top) { noteView }
@@ -133,6 +142,8 @@ struct MainView<Bar: View>: View {
             .accessibilityLabel("Settings")
             .accessibilityValue(model.onlineText)
         }
+        // iPadOS's window controls are in this corner of a window: the row starts beside them
+        .padding(.leading, controlsInset)
     }
 
     private func background(_ r: Received) -> Color {

@@ -92,6 +92,9 @@ for Add Device's QR code in the Camera).
       lays out to fit it, its column centred at most about 640 points wide. An iPad that ran the iPhone-only build may
       reopen Ferry in that build's tall window: it resizes like any other. Settings, Aa's sheet, + and the share sheet
       open and work there too.
+- [ ] **An iPad window's controls** (the three dots, top left; Windowed Apps): in a narrow and a wide window Ferry's icon
+      and title are beside them, not under them, also while the window is resized. Full screen, the icon is back at the
+      column's left edge.
 
 ## Notifications
 
