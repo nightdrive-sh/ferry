@@ -15,6 +15,13 @@
 		FE100203 /* JetBrainsMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE100213; };
 		FE100204 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE100214; };
 		FE100205 /* JetBrainsMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE100215; };
+		FE100301 /* FerryKit in Frameworks (share) */ = {isa = PBXBuildFile; productRef = FE100302; };
+		FE100303 /* Theme.swift in Sources (share) */ = {isa = PBXBuildFile; fileRef = FE100211; };
+		FE100304 /* Colors.xcassets in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100212; };
+		FE100305 /* JetBrainsMono-Regular.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100213; };
+		FE100306 /* JetBrainsMono-Medium.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100214; };
+		FE100307 /* JetBrainsMono-Bold.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100215; };
+		FE100308 /* FerryShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FE100311; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,30 +32,58 @@
 		FE100215 /* JetBrainsMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Fonts/JetBrainsMono-Bold.ttf"; sourceTree = "<group>"; };
 		FE100216 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FE1000A1 /* Ferry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ferry.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE100311 /* FerryShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FerryShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE100312 /* Ferry.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ferry.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		FE1000B1 /* Ferry */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (); explicitFileTypes = {}; explicitFolders = (); path = Ferry; sourceTree = "<group>"; };
+		/* The Share extension (Share › Ferry): a new file in it needs no project edit */
+		FE100321 /* FerryShare */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (FE100322); explicitFileTypes = {}; explicitFolders = (); path = FerryShare; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		FE100322 = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				FerryShare.entitlements,
+			);
+			target = FE100331;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		FE100341 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (FE100308);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		FE1000C1 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (FE100173, FE100174, FE100176); runOnlyForDeploymentPostprocessing = 0; };
+		FE100351 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (FE100301); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		FE1000D0 = {isa = PBXGroup; children = (FE1000B1, FE100216, FE100221, FE1000D1); sourceTree = "<group>"; };
+		FE1000D0 = {isa = PBXGroup; children = (FE1000B1, FE100321, FE100216, FE100312, FE100221, FE1000D1); sourceTree = "<group>"; };
 		/* The iOS app's theme, colours and fonts, used in place: one Theme for both apps */
 		FE100221 /* Shared */ = {isa = PBXGroup; children = (FE100211, FE100212, FE100213, FE100214, FE100215); name = Shared; path = ../ios/Shared; sourceTree = "<group>"; };
-		FE1000D1 /* Products */ = {isa = PBXGroup; children = (FE1000A1); name = Products; sourceTree = "<group>"; };
+		FE1000D1 /* Products */ = {isa = PBXGroup; children = (FE1000A1, FE100311); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
 		FE1000E1 /* Ferry */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = FE1000F1;
-			buildPhases = (FE100101, FE1000C1, FE100111);
+			buildPhases = (FE100101, FE1000C1, FE100111, FE100341);
 			buildRules = ();
-			dependencies = ();
+			dependencies = (FE100371);
 			fileSystemSynchronizedGroups = (FE1000B1);
 			name = Ferry;
 			packageProductDependencies = (FE100172, FE100175, FE100178);
@@ -56,7 +91,34 @@
 			productReference = FE1000A1;
 			productType = "com.apple.product-type.application";
 		};
+		FE100331 /* FerryShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FE100361;
+			buildPhases = (FE100352, FE100351, FE100353);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (FE100321);
+			name = FerryShare;
+			packageProductDependencies = (FE100302);
+			productName = FerryShare;
+			productReference = FE100311;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXTargetDependency section */
+		FE100371 = {isa = PBXTargetDependency; target = FE100331; targetProxy = FE100372; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXContainerItemProxy section */
+		FE100372 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE100131;
+			proxyType = 1;
+			remoteGlobalIDString = FE100331;
+			remoteInfo = FerryShare;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXProject section */
 		FE100131 = {
@@ -67,6 +129,7 @@
 				LastUpgradeCheck = 2710;
 				TargetAttributes = {
 					FE1000E1 = {CreatedOnToolsVersion = 27.1; };
+					FE100331 = {CreatedOnToolsVersion = 27.1; };
 				};
 			};
 			buildConfigurationList = FE1000F0;
@@ -80,16 +143,18 @@
 			productRefGroup = FE1000D1;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (FE1000E1);
+			targets = (FE1000E1, FE100331);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		FE100111 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (FE100202, FE100203, FE100204, FE100205); runOnlyForDeploymentPostprocessing = 0; };
+		FE100353 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (FE100304, FE100305, FE100306, FE100307); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		FE100101 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FE100201); runOnlyForDeploymentPostprocessing = 0; };
+		FE100352 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FE100303); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -136,6 +201,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Ferry.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -161,6 +227,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Ferry.entitlements;
 				CODE_SIGN_IDENTITY = "Developer ID Application";
 				OTHER_CODE_SIGN_FLAGS = "--timestamp";
 				CODE_SIGN_STYLE = Manual;
@@ -183,11 +250,53 @@
 			};
 			name = Release;
 		};
+		FE100381 /* Debug (share) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				CODE_SIGN_ENTITLEMENTS = FerryShare/FerryShare.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 279G2UNHPN;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FerryShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.feature.ferry.mac.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+			};
+			name = Debug;
+		};
+		FE100382 /* Release (share) */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				CODE_SIGN_ENTITLEMENTS = FerryShare/FerryShare.entitlements;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 279G2UNHPN;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = FerryShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks");
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = fi.feature.ferry.mac.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				CODE_SIGN_IDENTITY = "Developer ID Application";
+				OTHER_CODE_SIGN_FLAGS = "--timestamp";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
 		FE1000F0 = {isa = XCConfigurationList; buildConfigurations = (FE100141, FE100142); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		FE1000F1 = {isa = XCConfigurationList; buildConfigurations = (FE100151, FE100152); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		FE100361 = {isa = XCConfigurationList; buildConfigurations = (FE100381, FE100382); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -205,6 +314,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		FE100172 /* FerryServer */ = {isa = XCSwiftPackageProductDependency; productName = FerryServer; };
 		FE100175 /* FerryKit */ = {isa = XCSwiftPackageProductDependency; productName = FerryKit; };
+		FE100302 /* FerryKit (share) */ = {isa = XCSwiftPackageProductDependency; productName = FerryKit; };
 		FE100178 /* Sparkle */ = {isa = XCSwiftPackageProductDependency; package = FE100177; productName = Sparkle; };
 /* End XCSwiftPackageProductDependency section */
 	};

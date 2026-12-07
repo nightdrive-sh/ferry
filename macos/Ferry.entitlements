@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The App Group the Share extension copies files into and names its port under (MacShare). Team-prefixed, so a
+     Developer ID app needs no provisioning profile for it. The app itself isn't sandboxed: it runs tailscale. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>279G2UNHPN.fi.feature.ferry</string>
+	</array>
+</dict>
+</plist>

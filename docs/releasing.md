@@ -15,8 +15,8 @@ Sparkle key and appcast are in `docs/mac-releases.md`.
   `tools/profiles.py`, copies of nightdrive-companion's), not Xcode's Apple account, so it works over ssh.
 - `macos/build.sh --release` makes `macos/build/Ferry-<version>-<build number>.dmg`: Developer ID signed (hardened
   runtime, secure timestamp), the app and the `.dmg` notarized and stapled, and checked with Gatekeeper, also as a
-  quarantined download. It needs the team's Developer ID Application certificate and `ios/.env`'s App Store Connect API
-  key, and it publishes nothing: the `.dmg` is handed out by Jari. `--dry-run` stops before anything goes to Apple.
+  quarantined download, and its Share extension (`FerryShare.appex`) signed, hardened and sandboxed. It needs the
+  team's Developer ID Application certificate and `ios/.env`'s App Store Connect API key, and it publishes nothing: the `.dmg` is handed out by Jari. `--dry-run` stops before anything goes to Apple.
   The `.dmg`'s window (background in `macos/dmg/`, rendered from its SVG) is laid out by Finder during the build, so a
   Finder window flashes up, the terminal needs Automation access to Finder, and no other "Ferry" disk may be mounted.
 - **Before a Mac build goes to anyone but Jari:** the App Store version of Tailscale checked (a Mac VM's App Store

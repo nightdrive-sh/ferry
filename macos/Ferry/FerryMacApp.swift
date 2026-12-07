@@ -17,6 +17,7 @@ struct FerryMacApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = MenuModel()
     private var status: StatusItem?
+    private var share: ShareService?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Fonts.register()
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         #endif
         status = StatusItem(model: model)
+        share = ShareService(model: model)
         // Tailscale may have changed while the Mac slept, nothing else asks while the popover is closed; and the phones
         // hear the Mac is back, so a send waiting for it goes
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) {

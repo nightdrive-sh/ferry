@@ -36,6 +36,9 @@ debug() {
   APP="$PWD/build/DerivedData/Build/Products/Debug/Ferry.app"
   # The server holds 127.0.0.1:47270: the old one has to be gone before the new one listens
   pkill -x Ferry 2>/dev/null && sleep 1 || true
+  # Share › Ferry is this build's extension, not one a build elsewhere registered (it is turned on in Share › Edit
+  # Extensions…)
+  pluginkit -a "$APP/Contents/PlugIns/FerryShare.appex" || true
   echo "==> opening $APP"
   open "$APP" --args "$@"
 }
@@ -236,6 +239,15 @@ release() {
     grep -q "^Authority=Developer ID Application" <<<"$info" && grep -q "flags=.*(runtime)" <<<"$info" &&
       grep -q "^Timestamp=" <<<"$info" || fail "Sparkle's $code isn't signed with Developer ID, hardened, timestamped" "$info"
   done
+  # The Share extension, which Xcode signs inside the app: Developer ID, hardened, timestamped and sandboxed (an
+  # extension must be), with no debug entitlement
+  local appex="$app/Contents/PlugIns/FerryShare.appex" appex_entitlements
+  info=$(codesign -dvvv "$appex" 2>&1)
+  grep -q "^Authority=Developer ID Application" <<<"$info" && grep -q "flags=.*(runtime)" <<<"$info" &&
+    grep -q "^Timestamp=" <<<"$info" || fail "the Share extension isn't signed with Developer ID, hardened, timestamped" "$info"
+  appex_entitlements=$(codesign -d --entitlements - "$appex" 2>/dev/null)
+  grep -q app-sandbox <<<"$appex_entitlements" || fail "the Share extension isn't sandboxed"
+  ! grep -q get-task-allow <<<"$appex_entitlements" || fail "the Share extension carries get-task-allow"
   # What every copy of this build will ask for its updates, and which of them it takes
   local plist="$app/Contents/Info.plist"
   [ "$(plutil -extract SUFeedURL raw -o - "$plist")" = "$feed_url" ] || fail "the app's SUFeedURL isn't $feed_url"

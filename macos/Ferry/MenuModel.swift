@@ -209,12 +209,13 @@ final class MenuModel {
 
     // MARK: Sending
 
-    /// Sends at once to the device given, or to the target as last known: never after waiting for a refresh
-    func send(_ what: Outgoing, to device: Device? = nil) async {
+    /// Sends at once to the device given, or to the target as last known: never after waiting for a refresh. Returns
+    /// how it ended; `progress` hears the fraction sent as the popover does (the Share extension's sends, ShareService).
+    @discardableResult
+    func send(_ what: Outgoing, to device: Device? = nil, progress: (@MainActor (Double) -> Void)? = nil) async -> SendState {
         guard let server, let device = device ?? target else {
             lastSent = nil   // Try Again must not send an earlier send again
-            settle(.failed(String(localized: "No device to send to: add one with Add Device")))
-            return
+            return settle(.failed(String(localized: "No device to send to: add one with Add Device")))
         }
         lastSent = (what, device)
         settling?.cancel()
@@ -222,15 +223,18 @@ final class MenuModel {
         let result = await server.send(what, to: device) { [weak self] fraction in
             Task { @MainActor in
                 // A report that comes in after the end changes nothing
-                if case .sending = self?.sendState { self?.sendState = .sending(fraction) }
+                guard case .sending = self?.sendState else { return }
+                self?.sendState = .sending(fraction)
+                progress?(fraction)
             }
         }
         switch result {
-        case .sent: settle(.sent(device.name))
+        case .sent: return settle(.sent(device.name))
         case .waiting:
-            settle(.waiting(device.name))
+            let state = settle(.waiting(device.name))
             await refresh()   // its row
-        case .failed(let why): settle(.failed(why))
+            return state
+        case .failed(let why): return settle(.failed(why))
         }
     }
 
@@ -242,7 +246,7 @@ final class MenuModel {
     /// Try Again after a failure, else what is on the clipboard now
     func sendClipboard() async {
         if case .failed = sendState, lastSent != nil { return await retry() }
-        guard let what = Pasteboard.outgoing() else { return settle(.nothing) }
+        guard let what = Pasteboard.outgoing() else { settle(.nothing); return }
         await send(what)
     }
 
@@ -265,14 +269,16 @@ final class MenuModel {
     }
 
     /// A result shows for a moment; a failure stays until the next send, with Try Again
-    private func settle(_ state: SendState) {
+    @discardableResult
+    private func settle(_ state: SendState) -> SendState {
         sendState = state
         settling?.cancel()
-        if case .failed = state { return }
+        if case .failed = state { return state }
         settling = Task {
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled { sendState = .idle }
         }
+        return state
     }
 
     // MARK: Received

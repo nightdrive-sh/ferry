@@ -17,6 +17,16 @@ session needs are in `AGENTS.md`; this is read when work reaches a part.
   something arrived, and the popover says when it opens. `MenuModel` refreshes only while the popover is open; closed,
   its count of what is unseen follows `FerryServer.arrivals`. `macos/Ferry.xcodeproj` is hand-written like the iOS one, and uses
   `ios/Shared/Theme.swift`, `Colors.xcassets` and the fonts in place. Its state is `~/Library/Application Support/Ferry/`.
+- `macos/FerryShare/`: the Mac's Share extension, target `FerryShare` (`fi.feature.ferry.mac.share`, embedded in the
+  app's PlugIns): Share › Ferry in Finder, Photos, Safari and a text selection's menu shows a tile per device, and a
+  click sends there. An extension must be sandboxed and the server is the app's, so the extension sends nothing
+  itself: it copies the share into the App Group's container (`279G2UNHPN.fi.feature.ferry`, team-prefixed, so
+  Developer ID needs no provisioning profile; the app has it too, `macos/Ferry.entitlements`) and asks the app over a
+  Mach port named in the group (FerryKit's `MacShare`, `MacSharePort`). The app's `ShareService` answers through
+  `MacShareDesk` (only files in the share folder, one send at a time) and sends with `MenuModel.send`, so the popover
+  shows it and a sleeping computer gets it from the outbox; the extension's `MacShareModel` asks how it goes. A build
+  in a new place is registered with `pluginkit -a` (`build.sh --debug` does it) and turned on in Share › Edit
+  Extensions…; it logs what it reached under `fi.feature.ferry.mac.share`.
 - `ios/`: the iPhone app (SwiftUI, iOS 26), also native on the iPad (device families 1 and 2: an iPhone-only app ran
   there in a portrait window, turned 90° in landscape), where it turns with the device and keeps its column at most
   `FerryApp.columnWidth` wide; the iPhone stays portrait. Its notification extension (`FerryNotifications/`), its share extension
