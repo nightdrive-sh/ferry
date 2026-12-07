@@ -83,13 +83,18 @@ final class ShareSheetTests: XCTestCase {
         ferry.launch()
         XCTAssertTrue(ferry.online("2/2 online").waitForExistence(timeout: 15))
 
-        // Safari 26 keeps Share in its More menu; identifiers, since the simulator may run in any language
+        // Safari 26 keeps Share in its More menu on the iPhone and in its toolbar on the iPad; identifiers, since the
+        // simulator may run in any language
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         safari.open(URL(string: "http://127.0.0.1:47271/ferry/")!)
-        XCTAssertTrue(safari.buttons["MoreMenuButton"].waitForExistence(timeout: 15))
-        safari.buttons["MoreMenuButton"].tap()
-        XCTAssertTrue(safari.buttons["ShareButton"].waitForExistence(timeout: 5))
-        safari.buttons["ShareButton"].tap()
+        let more = safari.buttons["MoreMenuButton"], share = safari.buttons["ShareButton"]
+        let either = safari.buttons.matching(NSPredicate(format: "identifier IN {'MoreMenuButton', 'ShareButton'}"))
+        XCTAssertTrue(either.firstMatch.waitForExistence(timeout: 15))
+        if !share.exists {
+            more.tap()
+            XCTAssertTrue(share.waitForExistence(timeout: 5))
+        }
+        share.tap()
         let cell = safari.cells.matching(NSPredicate(format: "identifier == 'shareCell' AND label == 'Ferry'")).firstMatch
         XCTAssertTrue(cell.waitForExistence(timeout: 10))
         cell.tap()

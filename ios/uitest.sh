@@ -39,6 +39,9 @@ MOCK_PID=$!
 trap 'kill $MOCK_PID $RELAY_PID 2>/dev/null || true' EXIT
 sleep 2
 
+# Booted here, not by xcodebuild: a simulator it boots itself has no pasteboard yet for the line below, and is shut
+# down again before the clipboard is printed
+xcrun simctl bootstatus "$SIM" -b > /dev/null
 xcrun simctl pbcopy "$SIM" <<< "" || true   # start from an empty clipboard
 # A fresh install, so iOS asks for notifications again (NotificationTests answers it)
 xcrun simctl uninstall "$SIM" fi.feature.ferry 2>/dev/null || true

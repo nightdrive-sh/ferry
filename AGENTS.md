@@ -41,6 +41,7 @@ iPhone and Linux apps, adding a phone, the relay, the mock computers). Read the 
 - `ios/uitest.sh`: builds the app, starts the mock and runs the UI tests, then prints what reached the fake computers
   and the simulator's clipboard. Tests for computers that don't answer run only with
   `ios/uitest.sh --down Nightdrive` (DownTests) and `--down MacBook,Nightdrive` (OfflineTests).
+  `FERRY_SIM=<id>` runs them in another simulator, such as an iPad's: every test passes on both.
 - **The simulator** is picked by id, not by name: the SDK is newer than the installed runtime, so `name=` finds no
   "latest" OS.
 - **Debug launch arguments** used by the tests: `-reset`, `-mock`, `-seedClipboard TEXT`, `-seedClipboardImage`, `-seedClipboardPhoto jpeg|heic`,
