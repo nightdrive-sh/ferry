@@ -95,6 +95,8 @@ for Add Device's QR code in the Camera).
 - [ ] **An iPad window's controls** (the three dots, top left; Windowed Apps): in a narrow and a wide window Ferry's icon
       and title are beside them, not under them, also while the window is resized. Full screen, the icon is back at the
       column's left edge.
+- [ ] **Setup in an iPad's smallest window** (a fresh install, or Settings › Add a Computer): it scrolls from Ferry's icon
+      to "Get Ferry for your computer", no text is cut with "…", and typing a name keeps the field in sight.
 
 ## Notifications
 

@@ -35,6 +35,24 @@ struct SetupView: View {
     @FocusState private var nameFocused: Bool
 
     var body: some View {
+        // At least as high as the view, so the buttons stay at its bottom; an iPad's small window, or large text, scrolls
+        // instead of cutting the texts and pushing the ends outside
+        GeometryReader { view in
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: view.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollIndicatorsFlash(onAppear: true)   // the edge can fall between two buttons, as if nothing came after
+        }
+        .background(Theme.background)
+        .sheet(isPresented: $scanning) { scanner }
+        .task(id: link) {
+            if let link { use(link.url.absoluteString, opened: true) }
+        }
+        .onDisappear { attempt?.cancel() }
+    }
+
+    private var content: some View {
         VStack(spacing: 22) {
             Spacer()
             Image("FerryIcon").resizable().frame(width: 88, height: 88).clipShape(.rect(cornerRadius: 20))
@@ -83,13 +101,6 @@ struct SetupView: View {
             .padding(.horizontal, 32)
             .padding(.bottom, 8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
-        .sheet(isPresented: $scanning) { scanner }
-        .task(id: link) {
-            if let link { use(link.url.absoluteString, opened: true) }
-        }
-        .onDisappear { attempt?.cancel() }
     }
 
     private func waiting(_ machine: String) -> some View {
