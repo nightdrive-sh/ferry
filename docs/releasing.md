@@ -56,7 +56,7 @@ install accepts.
 key=$(/opt/homebrew/opt/openssl@3/bin/openssl genpkey -algorithm ed25519)
 security add-generic-password -s ferry-linux-release -a ferry -l "Ferry Linux release key" \
   -w "$(printf '%s\n' "$key" | sed '/^-----/d')"
-printf '%s\n' "$key" | /opt/homebrew/opt/openssl@3/bin/openssl pkey -pubout | sed '/^-----/d'   # the public half
+printf '%s\n' "$key" | /opt/homebrew/opt/openssl@3/bin/openssl pkey -pubout | sed '/^-----/d'
 unset key
 ```
 
@@ -64,25 +64,71 @@ Put the printed public half in `RELEASE_KEY` in both files, commit it, and check
 `linux/release.sh --beta 0` that it signs (`linux/build` is replaced; remove it afterwards).
 
 **Keep a copy outside the Mac.** Without the key, no Linux install can update again (each would refuse every new
-release) until its user installs by hand with a new `install.sh`. Put the keychain item's line in the password manager's
-note:
+release) until its user installs by hand with a new `install.sh`. Copy the keychain item's line into the password
+manager's note:
 
 ```sh
-security find-generic-password -s ferry-linux-release -a ferry -w   # copy the line into the note
+security find-generic-password -s ferry-linux-release -a ferry -w
 ```
 
 **On another Mac** that makes releases, add it from that note with the `security add-generic-password` line above,
 the note's line as `-w`.
 
 **If it leaks**, someone who can also change the GitHub repo's releases can get a release installed. Move to a new key
-(**rotating** it, which is the same for any other reason):
+(**rotating** it, which is the same for any other reason). An install checks one signature with the one key it pins, so
+it takes two releases: the **moving release**, signed with the old key, whose Ferry pins the new one, and the
+**next release**, signed with the new key. The moving release's own `install.sh` still pins the old key: it checks the
+release it came with, so with the new one a fresh install, and an update from beta 1 (which runs that script), would
+refuse it.
 
-1. Export the old key into a file: `security find-generic-password -s ferry-linux-release -a ferry -w`, between
-   `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines, in `old.pem`.
+1. Export the old key into a file outside the checkout: `security find-generic-password -s ferry-linux-release -a ferry
+   -w`, between `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` lines, in `~/old.pem`.
 2. Delete the old item (`security delete-generic-password -s ferry-linux-release -a ferry`), make the new key as
-   above, put its public half in `RELEASE_KEY` and commit it.
-3. Make that one release signed with the old key, which the installs out there still pin:
-   `FERRY_SIGNING_KEY=old.pem linux/release.sh` (it notes that the key isn't the pinned one: here that is right).
-   Installs that update to it trust only the new key from then on; the next release is signed from the keychain again.
-4. `rm -P old.pem`, and replace the password manager's note with the new line. Nightdrive's pin and nightdrive.sh's
-   build take the new public half in the same release.
+   above, put its public half in `RELEASE_KEY` in both files, commit it, and check that `linux/release.sh --beta 0`
+   signs: installs that take the moving release trust only this key. Add its line to the password manager, and keep the
+   old one there until step 5.
+3. Make the moving release, from the checkout's root (`linux/release.sh --beta N` for a pre-release; it notes that the
+   key isn't the pinned one, which is right here). After `release.sh`, the old key is put back in this `install.sh` only,
+   and the sums are made and signed again:
+
+   ```sh
+   openssl=/opt/homebrew/opt/openssl@3/bin/openssl
+   FERRY_SIGNING_KEY=~/old.pem linux/release.sh
+   cd linux/build
+   old=$($openssl pkey -in ~/old.pem -pubout | sed '/^-----/d')
+   sed "s|^RELEASE_KEY=.*|RELEASE_KEY=$old|" ../install.sh > install.sh
+   shasum -a 256 ferry-linux.tar.gz install.sh > SHA256SUMS
+   $openssl pkeyutl -sign -rawin -inkey ~/old.pem -in SHA256SUMS -out SHA256SUMS.sig
+   $openssl pkeyutl -verify -rawin -inkey ~/old.pem -in SHA256SUMS -sigfile SHA256SUMS.sig
+   grep '^RELEASE_KEY=' install.sh
+   tar -xzOf ferry-linux.tar.gz ferry/ferry/updates.py | grep '^RELEASE_KEY = '
+   cd ../..
+   ```
+
+   The last three commands before `cd` are the check: they say "Signature Verified Successfully", the old public half
+   and the new one.
+
+   Once a full release is out, the moving release and the next one are both full releases, not betas: an install of a
+   full release never sees a beta, so it would miss the move, and `--beta` with the latest full release's `install.sh`
+   would refuse a beta signed with the new key.
+4. **Wait before the next release with Linux files.** `ferry update` goes straight to the newest release, so an
+   old-key install that hasn't taken the moving release by then refuses every later one ("has a signature that isn't
+   Ferry's") and stays on the version it has. Nothing tells how many are left: give it a month, also after a leak, and
+   first have Nightdrive pin the moving release and nightdrive.sh serve it (`/ferry/install` follows the pin of
+   Nightdrive's latest release), or a fresh install from there would be such an install too. A release for the Mac only
+   can go out meanwhile (installs skip one without Linux files), but not as GitHub's latest, where `install.sh` is
+   looked for.
+5. The next release is made as usual, signed from the keychain, with `install.sh` as it is in the repo. Its notes say
+   what to do on a computer that refuses it: run the install line again, which keeps the box and the settings. Then
+   `rm -P ~/old.pem` and delete the old line from the password manager.
+
+Nightdrive (its `plugins/ferry/install.sh`) and nightdrive.sh install by the pinned sha256, so each step works there
+whatever the key. Once they check the signature too, their key is the one that signed the release they pin: still the
+old one with the moving release, the new one from the next release on.
+
+| Install | The moving release is out | The next release is out |
+|---|---|---|
+| Fresh, with that release's `install.sh` | installs | installs |
+| Old key (from beta 4 on) | updates, and trusts the new key | updates if it took the moving release; else refuses until the install line is run again |
+| Beta 1 to 3 (no signature check of their own) | updates | updates, also straight to it |
+| Nightdrive's | updates with Nightdrive's pin | updates with Nightdrive's pin |
