@@ -21,9 +21,10 @@ Sparkle key and appcast are in `docs/mac-releases.md`.
   team's Developer ID Application certificate and `ios/.env`'s App Store Connect API key, and it publishes nothing: the `.dmg` is handed out by Jari. `--dry-run` stops before anything goes to Apple.
   The `.dmg`'s window (background in `macos/dmg/`, rendered from its SVG) is laid out by Finder during the build, so a
   Finder window flashes up, the terminal needs Automation access to Finder, and no other "Ferry" disk may be mounted.
-- **Before a Mac build goes to anyone but Jari:** the App Store version of Tailscale checked (a Mac VM's App Store
-  wouldn't sign in). Done in phase 4 on a clean Mac: Sparkle's update, the standalone and open-source Tailscale, and
-  Open at Login on by default and opening Ferry at login.
+- **Before 1.0 of the Mac app:** Ferry checked with the App Store version of Tailscale, still to be done (a Mac VM's
+  App Store wouldn't sign in). The betas go out without it, and until it is done the README and the release notes name
+  only the versions that were tried. Done in phase 4 on a clean Mac: Sparkle's update, the standalone and open-source
+  Tailscale, and Open at Login on by default and opening Ferry at login.
 - App Store identity: "Ferry: Device Mailbox", bundle ID `fi.feature.ferry`, App Group `group.fi.feature.ferry`, team
   279G2UNHPN.
 

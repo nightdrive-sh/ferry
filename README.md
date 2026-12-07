@@ -20,7 +20,7 @@ Ferry is made by [Nightdrive](https://nightdrive.sh). More, and the privacy poli
 You need Tailscale on every device, signed in as the same user, with **MagicDNS and HTTPS certificates** turned on for your tailnet (the admin console's DNS page). Then a computer running Ferry, and the iPhone app.
 
 - **iPhone** (iOS 26): "Ferry: Device Mailbox", a public beta on [TestFlight](https://testflight.apple.com/join/qSG41FTp); on the App Store at 1.0. It finds your computers running Ferry by itself; Add Device on one of them shows a QR code that adds it.
-- **Mac** (macOS 26): the `.dmg` from [nightdrive.sh/ferry](https://nightdrive.sh/ferry) or the [releases](https://github.com/nightdrive-sh/ferry/releases). A menu bar app: drop files on its icon to send them (photos from the Photos app too), and its popover shows what arrived. It keeps itself up to date, and works with Tailscale from the App Store, the standalone app or the open-source `tailscaled`.
+- **Mac** (macOS 26): the `.dmg` from [nightdrive.sh/ferry](https://nightdrive.sh/ferry) or the [releases](https://github.com/nightdrive-sh/ferry/releases). A menu bar app: drop files on its icon to send them (photos from the Photos app too), and its popover shows what arrived. It keeps itself up to date, and works with Tailscale's standalone app or the open-source `tailscaled`.
 - **Linux**: one line, below ([On Linux](#on-linux)).
 
 <p align="center">
