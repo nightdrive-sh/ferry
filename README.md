@@ -23,6 +23,11 @@ You need Tailscale on every device, signed in as the same user, with **MagicDNS 
 - **Mac** (macOS 26): the `.dmg` from [nightdrive.sh/ferry](https://nightdrive.sh/ferry) or the [releases](https://github.com/nightdrive-sh/ferry/releases). A menu bar app: drop files on its icon to send them (photos from the Photos app too), and its popover shows what arrived. It keeps itself up to date, and works with Tailscale from the App Store, the standalone app or the open-source `tailscaled`.
 - **Linux**: one line, below ([On Linux](#on-linux)).
 
+<p align="center">
+  <img src="docs/images/mac.png" width="320" alt="Ferry's popover on a Mac: a photo, a boarding pass and an address from an iPhone, a Wi-Fi password and a link from a desktop computer, and the Send Clipboard button"><br>
+  <sub>The Mac app's popover, from its menu bar icon.</sub>
+</p>
+
 **Adding a phone:** Add Device on a computer shows a QR code of a link to `https://nightdrive.sh/ferry/add`, with the computer's address in the link's fragment, which a browser never sends, so the site doesn't learn the computer's name. The iPhone's Camera opens the link in the Ferry app, which adds the computer, and the app's own scanner reads it too. Without the app, the page says what is needed.
 
 ## On Linux
@@ -34,6 +39,11 @@ curl --proto '=https' --tlsv1.2 -fsSL https://nightdrive.sh/ferry/install | bash
 The line installs the release Nightdrive has pinned, and only if its install script and tarball match the sha256 they were pinned with; from then on Ferry's own update brings newer ones. The script it runs ([`linux/install.sh`](linux/install.sh), meant to be read) installs what Ferry uses with apt, dnf or pacman (Ubuntu 24.04 and Debian 13 or later, Fedora, Arch), puts Ferry in `~/.local/lib/ferry` with the `ferry` command in `~/.local/bin`, and starts it as a systemd user service, `ferry.service`, published on the tailnet with `tailscale serve` at `https://<computer>.<tailnet>.ts.net/ferry/`. Run again, it updates Ferry. `--beta` takes pre-releases too, `--from linux` installs a checkout's `linux/` folder instead of downloading, `--no-tray` leaves out the tray icon, and `--managed-by NAME` says that NAME updates Ferry here (Nightdrive installs the release it pinned), so Ferry doesn't offer its own update (the name is kept in `~/.config/ferry/managed`).
 
 **Ferry's window** is in the desktop's apps as "Ferry": what your devices sent (click a text to copy it, a file to open it, or drag it out), the device sends go to, and **Aa** (type a text), **Send Clipboard** and **+** (files). Files dropped on the window go to the device you drop them on, and Add Device shows the QR code for a phone. Until Ferry can be reached, the window says what's missing (Tailscale, its login, HTTPS certificates, the right to publish, the server) and does what it can by itself. Where the desktop has a tray (KDE, Ubuntu's GNOME, Cinnamon, XFCE, Waybar), Ferry's icon sits there from login with a count of what arrived; a click opens the window. "Send with Ferry" in the file manager (GNOME Files: Scripts; Dolphin; Nemo) and Open With in KDE send the files you picked. When a newer release is out, the window says so and installs it with one button, as `ferry update` does; a beta install follows betas. An update downloads the release's install script and tarball and runs them only when both match the release's `SHA256SUMS` and that file carries the signature of Ferry's release key, which the install script and Ferry pin; the install script itself installs a downloaded release only on the same check.
+
+<p align="center">
+  <img src="docs/images/linux.png" width="320" alt="Ferry's window on Linux: a photo, a boarding pass and an address from an iPhone, a Wi-Fi password and a link from a MacBook, and the Send Clipboard button"><br>
+  <sub>Ferry's window on Linux.</sub>
+</p>
 
 It needs Tailscale with MagicDNS and HTTPS certificates turned on for the tailnet (the admin console's DNS page), and the right to publish without sudo, which the script gives if Tailscale is there (`sudo tailscale set --operator=$USER`).
 
