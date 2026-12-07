@@ -6,6 +6,7 @@ key (tests/keys/release-test.key), install.sh pinning it in a copy. Run from lin
 """
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -115,8 +116,9 @@ class Release(unittest.TestCase):
         saved = script.read_text(), updates.read_text()
         other = "MCowBQYDK2VwAyEA" + "A" * 43 + "="
         try:
-            script.write_text(saved[0].replace(f"RELEASE_KEY={TEST_PUBLIC}", f"RELEASE_KEY={other}"))
-            updates.write_text(saved[1].replace(f'RELEASE_KEY = "{TEST_PUBLIC}"', f'RELEASE_KEY = "{other}"'))
+            # (whatever key the checkout pins: the test key until the real one, the real one since)
+            script.write_text(re.sub(r"(?m)^RELEASE_KEY=.*$", f"RELEASE_KEY={other}", saved[0]))
+            updates.write_text(re.sub(r'(?m)^RELEASE_KEY = ".*"$', f'RELEASE_KEY = "{other}"', saved[1]))
             r = self.release(FERRY_SIGNING_KEY=TEST_KEY)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("for testing, not for a release", r.stderr)   # (the test key, or any unpinned one)

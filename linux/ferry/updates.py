@@ -25,7 +25,7 @@ from . import config
 
 # The public half of Ferry's release key (an Ed25519 key's SubjectPublicKeyInfo, base64), the same one install.sh pins:
 # linux/release.sh checks they agree, and signs each release's SHA256SUMS with its private half
-RELEASE_KEY = "MCowBQYDK2VwAyEAQNrEenNCd0prGyhBCLHwUGYz6F/XmDJNNC1an1qwVcw="
+RELEASE_KEY = "MCowBQYDK2VwAyEAYT1xzgtMmr5MqCTXrcXGjtVau/Btkf4rFi0GBWtG1LQ="
 SUMS = "SHA256SUMS"
 
 

@@ -56,7 +56,7 @@ LIB=$HOME/.local/lib/ferry
 BIN=$HOME/.local/bin
 # The public half of Ferry's release key (an Ed25519 key's SubjectPublicKeyInfo, base64): linux/release.sh signs each
 # release's SHA256SUMS with its private half. ferry/updates.py pins the same key, and release.sh checks they agree.
-RELEASE_KEY=MCowBQYDK2VwAyEAQNrEenNCd0prGyhBCLHwUGYz6F/XmDJNNC1an1qwVcw=
+RELEASE_KEY=MCowBQYDK2VwAyEAYT1xzgtMmr5MqCTXrcXGjtVau/Btkf4rFi0GBWtG1LQ=
 
 # What comes from GitHub comes only over HTTPS with TLS 1.2 or newer, also after a redirect (GitHub's downloads are
 # redirects to its storage, and --proto holds for those too): curl would otherwise follow one to plain http

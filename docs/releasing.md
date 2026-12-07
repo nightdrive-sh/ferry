@@ -44,8 +44,10 @@ password manager (a secure note named "Ferry Linux release key"). `release.sh` r
 writing it to disk.
 
 `linux/tests/keys/release-test.key` is a test key: CI's release build and the tests sign with it
-(`FERRY_SIGNING_KEY=<PEM file> linux/release.sh`, which says when the key isn't the pinned one). Until the real key is
-made, `RELEASE_KEY` is the test key's, and `release.sh` without `FERRY_SIGNING_KEY` refuses to make a release.
+(`FERRY_SIGNING_KEY=<PEM file> linux/release.sh`, which says when the key isn't the pinned one), and what it signs no
+install accepts.
+
+**It was made** on 2026-12-07 with the commands below, and its line is in the password manager.
 
 **Making it**, once, on the release Mac:
 
