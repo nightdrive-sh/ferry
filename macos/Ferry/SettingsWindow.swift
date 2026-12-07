@@ -44,6 +44,7 @@ struct SettingsView: View {
     @State private var login = SMAppService.mainApp.status
     @State private var copied = false
     @State private var checksForUpdates = Updates.shared.checksAutomatically
+    @State private var showInDock = DockIcon.isOn
 
     private var version: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -66,6 +67,12 @@ struct SettingsView: View {
                         Button("Open") { SMAppService.openSystemSettingsLoginItems() }
                     }
                 }
+            }
+            Section {
+                Toggle("Show in Dock", isOn: $showInDock)
+                    .onChange(of: showInDock) { DockIcon.set(showInDock) }
+                Text("For when the menu bar hides Ferry's icon: drop files on Ferry in the Dock, or choose a device in its menu to send the clipboard.")
+                    .font(.callout).foregroundStyle(Theme.dim)
             }
             Section("Address") {
                 HStack {

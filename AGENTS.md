@@ -23,7 +23,9 @@ iPhone and Linux apps, adding a phone, the relay, the mock computers). Read the 
 - `cd FerryKit && swift test`: the unit tests (Swift Testing), FerryKit's and FerryServer's. FerryKit work is test-first.
 - `macos/build.sh --debug [-- <launch arguments>]`: builds the Mac app and runs it (quitting one already running). Its
   debug arguments: `-openPopover YES`, `-appearance dark|light`, `-setupState missing|off|notPublished|problem|stopped|starting|failed`,
-  `-notifications denied|notDetermined`, `-showDropTiles YES`. `macos/shot.sh <out.png>` takes a picture of the popover
+  `-notifications denied|notDetermined`, `-showDropTiles YES`, `-showInDock YES`, `-openWindow YES`,
+  `-dockMenu NAME` (logs the Dock menu and chooses NAME in it), `-snapshot FILE` (Ferry's window drawn into a PNG,
+  which needs no Screen Recording). `macos/shot.sh <out.png>` takes a picture of the popover
   (the terminal needs Screen Recording). Debug builds are signed with the team's Apple Development certificate, not
   ad hoc, so a permission given once (Downloads, notifications) holds across rebuilds. On launch the app publishes
   itself with `tailscale serve --bg --https=443 --set-path=/ferry http://127.0.0.1:47270/<key>`, which stays on after

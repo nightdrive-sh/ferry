@@ -71,6 +71,8 @@ final class StatusItem: NSObject, NSPopoverDelegate, NSWindowDelegate, NSDraggin
 
     func show() {
         guard !popover.isShown, let button = item.button else { return }
+        // One open view at a time: Ferry's window, the Dock icon's, goes as the popover comes
+        FerryWindow.close()
         // Active first, so the text field can take keys
         NSApp.activate(ignoringOtherApps: true)
         // The system's light or dark, not the menu bar's, which follows the wallpaper

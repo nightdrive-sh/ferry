@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Merged with the keys Xcode generates. Sparkle's: the feed every copy handed out will ask, and the public half of
      Ferry's EdDSA key, which every update must be signed with (docs/mac-releases.md). The copyright line is the About
-     window's, the same as LICENSE. -->
+     window's, the same as LICENSE. The document types are
+     for the Dock icon (Settings › Show in Dock, DockIcon.swift): the Dock takes a drop only on an app that says it
+     opens what is dropped. Any file or folder, ranked None: Ferry accepts what is dropped on it but never becomes what opens a file. -->
 <plist version="1.0">
 <dict>
 	<key>SUFeedURL</key>
@@ -13,6 +15,21 @@
 	<true/>
 	<key>FerryUpdateChannel</key>
 	<string>$(FERRY_UPDATE_CHANNEL)</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Anything to send</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>None</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Nightdrive contributors</string>
 </dict>

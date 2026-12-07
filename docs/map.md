@@ -17,6 +17,11 @@ session needs are in `AGENTS.md`; this is read when work reaches a part.
   something arrived, and the popover says when it opens. `MenuModel` refreshes only while the popover is open; closed,
   its count of what is unseen follows `FerryServer.arrivals`. `macos/Ferry.xcodeproj` is hand-written like the iOS one, and uses
   `ios/Shared/Theme.swift`, `Colors.xcassets` and the fonts in place. Its state is `~/Library/Application Support/Ferry/`.
+  Settings › Show in Dock (off by default; `DockIcon`) gives it a Dock icon too, for when the menu bar hides the
+  icon: LSUIElement stays YES and the activation policy changes at run time. The Dock icon opens the popover's view in
+  a window (`FerryWindow`; the model has one open view at a time, the window or the popover), files dropped on it come
+  through `application(_:open:)` (Info.plist's document types, `public.item` ranked None) and wait in the window for a
+  tile click (`FilesWaiting`), and its menu sends the clipboard to the device chosen.
 - `macos/FerryShare/`: the Mac's Share extension, target `FerryShare` (`fi.feature.ferry.mac.share`, embedded in the
   app's PlugIns): Share › Ferry in Finder, Photos, Safari and a text selection's menu shows a tile per device, and a
   click sends there. An extension must be sandboxed and the server is the app's, so the extension sends nothing

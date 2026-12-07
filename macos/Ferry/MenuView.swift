@@ -60,6 +60,8 @@ struct MenuView: View {
                 SetupStep(model: model)
             } else if dragging {
                 DropTiles(model: model, targeted: $overTile, inside: $overTiles, height: max(listHeight, 200))
+            } else if !model.filesWaiting.isEmpty {
+                FilesWaiting(model: model, height: max(listHeight, 200))
             } else {
                 NotificationsLine(model: model)
                 received
@@ -113,11 +115,12 @@ struct MenuView: View {
     private var header: some View {
         HStack(spacing: 10) {
             // The sends that wait come first and name the list; the received ones get a heading of their own below
-            Text(SetupStep.needed(model) ? "FERRY" : dragging ? "DROP TO SEND" : model.waiting.isEmpty ? "RECEIVED" : "WAITING")
+            Text(SetupStep.needed(model) ? "FERRY" : dragging ? "DROP TO SEND" : !model.filesWaiting.isEmpty ? "SEND TO"
+                    : model.waiting.isEmpty ? "RECEIVED" : "WAITING")
                 .font(.mono(.caption, weight: .bold)).tracking(1.5)
                 .foregroundStyle(Theme.primary)
             Spacer()
-            if dragging || SetupStep.needed(model) {
+            if dragging || SetupStep.needed(model) || !model.filesWaiting.isEmpty {
                 EmptyView()
             } else if confirmingClear {
                 Text("Clear ^[\(model.received.count) item](inflect: true)?").font(.callout).foregroundStyle(Theme.text)

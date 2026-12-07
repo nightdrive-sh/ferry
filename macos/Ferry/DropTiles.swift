@@ -14,10 +14,7 @@ struct DropTiles: View {
     @State private var frames: [String: CGRect] = [:]
     private nonisolated static let space = "dropTiles"
 
-    private var devices: [Device] {
-        // Online first; the order within each stays the device list's
-        model.devices.filter(\.online) + model.devices.filter { !$0.online }
-    }
+    private var devices: [Device] { model.devicesOnlineFirst }
 
     var body: some View {
         if devices.isEmpty {
@@ -47,34 +44,12 @@ struct DropTiles: View {
         }
     }
 
-    /// A computer has to answer now; a phone takes what waits in the box when it wakes
-    private func open(_ device: Device) -> Bool {
-        (device.kind != .computer || device.online) && !model.isSending
-    }
+    private func open(_ device: Device) -> Bool { model.takesFiles(device) }
 
     private func tile(_ device: Device) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: symbol(device.kind))
-                .font(.system(size: 24, weight: .regular))
-                .foregroundStyle(Theme.accent)
-            Text(device.name).font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, minHeight: 96)
-        .background(Theme.tile, in: .rect(cornerRadius: 12))
-        .overlay {
-            if targeted == device.id { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.primary, lineWidth: 2) }
-        }
-        .opacity(open(device) ? 1 : 0.4)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Drop here to send to \(device.name)")
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { frames[device.id] = $0 }
-    }
-
-    private func symbol(_ kind: Device.Kind) -> String {
-        switch kind {
-        case .computer: "desktopcomputer"
-        case .phone: "iphone"
-        case .tablet: "ipad"
-        }
+        DeviceTile(device: device, highlighted: targeted == device.id, open: open(device))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Drop here to send to \(device.name)")
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { frames[device.id] = $0 }
     }
 }

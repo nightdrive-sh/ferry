@@ -57,6 +57,8 @@ final class MenuModel {
     @ObservationIgnored var showPopover: () -> Void = {}
     /// Files are being dragged over the icon; the popover's own drop targets track the popover
     private(set) var draggingOverIcon = false
+    /// Files dropped on the Dock icon, waiting in Ferry's window for a device to be picked (FilesWaiting)
+    var filesWaiting: [URL] = []
     @ObservationIgnored private var leftIcon: Task<Void, Never>?
 
     /// Thumbnails of received images, by item id
@@ -248,6 +250,12 @@ final class MenuModel {
         if case .failed = sendState, lastSent != nil { return await retry() }
         guard let what = Pasteboard.outgoing() else { settle(.nothing); return }
         await send(what)
+    }
+
+    /// The Dock menu's: what is on the clipboard now, to the device chosen
+    func sendClipboard(to device: Device) async -> SendState {
+        guard let what = Pasteboard.outgoing() else { return settle(.nothing) }
+        return await send(what, to: device)
     }
 
     /// One send at a time: a second would overwrite the first's progress and its Try Again
