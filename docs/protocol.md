@@ -344,7 +344,7 @@ endpoints are addresses at Ferry's push relay, `https://push.nightdrive.sh/push/
 Push service like any other (above):
 - it accepts a push only when it is signed by the VAPID key the address was made for (`push` in `api/items`), else 403
 - a body may be 2800 bytes at most, else 413
-- 30 pushes a minute per address, 600 an hour per sending computer, else 429
+- 30 pushes a minute per address, 300 an hour per phone (all its addresses), 600 an hour per sending computer, else 429
 - `Urgency: very-low` (the "awake" push) goes to the phone as a silent background push: no alert, no sound, and the
   app, not its notification extension, gets it. Any other push is a notification.
 - 201 when Apple has the notification; 404 for an address it doesn't know and 410 for a phone that is gone, which drop the

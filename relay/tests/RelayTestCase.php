@@ -77,10 +77,16 @@ abstract class RelayTestCase extends TestCase
         return "vapid t=$signing." . Es256::b64u(Es256::sign($signing, $key)) . ", k=$point";
     }
 
-    /** @return array{endpoint: string, secret: string, id: string} */
-    protected function register(string $vapid, string $ip = '198.51.100.7'): array
+    /** Another device's APNs token, the n-th */
+    protected static function token(int $n): string
     {
-        $r = $this->call('POST', '/v1/register', (string) json_encode(['token' => self::TOKEN, 'env' => 'sandbox', 'vapid' => $vapid]),
+        return str_pad(dechex($n), 64, 'a', STR_PAD_LEFT);
+    }
+
+    /** @return array{endpoint: string, secret: string, id: string} */
+    protected function register(string $vapid, string $ip = '198.51.100.7', string $token = self::TOKEN): array
+    {
+        $r = $this->call('POST', '/v1/register', (string) json_encode(['token' => $token, 'env' => 'sandbox', 'vapid' => $vapid]),
                          ip: $ip);
         $this->assertSame(201, $r->status, $r->body);
         $a = json_decode($r->body, true);

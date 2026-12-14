@@ -18,6 +18,7 @@ final class Store
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->exec('CREATE TABLE IF NOT EXISTS addresses (id TEXT PRIMARY KEY, token TEXT NOT NULL, env TEXT NOT NULL,
                     vapid TEXT NOT NULL, secret_hash TEXT NOT NULL, created INTEGER NOT NULL, last_push INTEGER)');
+        $pdo->exec('CREATE INDEX IF NOT EXISTS addresses_token ON addresses (token)');
         $pdo->exec('CREATE TABLE IF NOT EXISTS counters (key TEXT NOT NULL, window INTEGER NOT NULL, count INTEGER NOT NULL,
                     expires INTEGER NOT NULL, PRIMARY KEY (key, window))');
         $pdo->exec('CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)');
@@ -46,6 +47,14 @@ final class Store
     public function deleteAddress(string $id): void
     {
         $this->pdo->prepare('DELETE FROM addresses WHERE id = ?')->execute([$id]);
+    }
+
+    /** Deletes a device's least recently used addresses (last push, else made) until it has at most `keep`. */
+    public function trimDevice(string $token, int $keep): void
+    {
+        $this->pdo->prepare('DELETE FROM addresses WHERE id IN (SELECT id FROM addresses WHERE token = ?
+                             ORDER BY COALESCE(last_push, created) DESC, created DESC LIMIT -1 OFFSET ?)')
+            ->execute([$token, max(0, $keep)]);
     }
 
     public function touch(string $id, int $now): void
@@ -95,11 +104,22 @@ final class Store
     /** An IP as it appears in a counter: hashed with a salt made on first use, never stored as such. */
     public function ipKey(string $ip): string
     {
+        return 'ip:' . hash_hmac('sha256', $ip, $this->salt());
+    }
+
+    /** A device (its APNs token) as it appears in a counter, hashed the same way. */
+    public function deviceKey(string $token): string
+    {
+        return 'dev:' . hash_hmac('sha256', strtolower($token), $this->salt());
+    }
+
+    private function salt(): string
+    {
         $salt = $this->meta('salt');
         if ($salt === null) {
             $salt = bin2hex(random_bytes(32));
             $this->setMeta('salt', $salt);
         }
-        return 'ip:' . hash_hmac('sha256', $ip, $salt);
+        return $salt;
     }
 }

@@ -9,10 +9,10 @@ use Ferry\Relay\ApnsResult;
 final class RelayPushTest extends RelayTestCase
 {
     /** @return array{0: array{endpoint: string, secret: string, id: string}, 1: string} the address and a valid header */
-    private function address(): array
+    private function address(string $token = self::TOKEN): array
     {
         [$key, $point] = $this->vapidKey();
-        return [$this->register($point), $this->vapidHeader($key, $point)];
+        return [$this->register($point, token: $token), $this->vapidHeader($key, $point)];
     }
 
     /** @param array<string, string> $extra */
@@ -97,7 +97,7 @@ final class RelayPushTest extends RelayTestCase
     {
         $addresses = [];
         for ($i = 0; $i < 21; $i++) {   // 30 a minute per address: 21 addresses for 601 pushes
-            $addresses[] = $this->address();
+            $addresses[] = $this->address(self::token($i));   // a device each: a device has a limit of its own
             $this->now += 121;   // registration is limited too: 30 an hour per IP
         }
         $sent = 0;
@@ -109,6 +109,39 @@ final class RelayPushTest extends RelayTestCase
         [$a, $auth] = $addresses[20];
         $this->assertSame(429, $this->push($a['id'], $auth, 'x'));
         $this->assertSame(201, $this->push($a['id'], $auth, 'x', ip: '192.0.2.200'));
+    }
+
+    public function testPushRateLimitedPerDevice(): void
+    {
+        // 300 an hour to one phone, through all its computers' addresses and from any IP
+        $this->now += 1800;   // halfway through the hour, so the next starts before the computers' JWTs expire
+        $addresses = [];
+        for ($i = 0; $i < 11; $i++) {
+            $addresses[] = $this->address();
+        }
+        $sent = 0;
+        foreach ($addresses as $n => [$a, $auth]) {
+            for ($j = 0; $j < 30 && $sent < 300; $j++, $sent++) {
+                $this->assertSame(201, $this->push($a['id'], $auth, 'x', ip: "192.0.2.$n"));
+            }
+        }
+        [$a, $auth] = $addresses[10];
+        $this->assertSame(429, $this->push($a['id'], $auth, 'x', ip: '192.0.2.99'));
+        [$other, $otherAuth] = $this->address(self::token(1));
+        $this->assertSame(201, $this->push($other['id'], $otherAuth, 'x'));   // another phone isn't held up
+        $this->now += 1800;
+        $this->assertSame(201, $this->push($a['id'], $auth, 'x'));
+    }
+
+    public function testAnUnsignedFloodDoesNotSpendTheDevicesHour(): void
+    {
+        [$a, $auth] = $this->address();
+        [$key, $point] = $this->vapidKey();
+        $wrong = $this->vapidHeader($key, $point);
+        for ($i = 0; $i < 400; $i++) {
+            $this->assertSame(403, $this->push($a['id'], $wrong, 'x', ip: '192.0.2.' . ($i % 200)));
+        }
+        $this->assertSame(201, $this->push($a['id'], $auth, 'x'));
     }
 
     public function testDeadTokenIs410AndForgotten(): void

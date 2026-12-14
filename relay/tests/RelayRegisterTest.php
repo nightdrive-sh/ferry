@@ -43,13 +43,48 @@ final class RelayRegisterTest extends RelayTestCase
     {
         [, $point] = $this->vapidKey();
         for ($i = 0; $i < 30; $i++) {
-            $this->register($point);
+            $this->register($point, token: self::token($i));   // a device each: a device has a limit of its own
         }
         $body = (string) json_encode(['token' => self::TOKEN, 'env' => 'sandbox', 'vapid' => $point]);
         $this->assertSame(429, $this->call('POST', '/v1/register', $body)->status);
         $this->assertSame(201, $this->call('POST', '/v1/register', $body, ip: '203.0.113.9')->status);   // another IP
         $this->now += 3601;
         $this->assertSame(201, $this->call('POST', '/v1/register', $body)->status);   // an hour later
+    }
+
+    public function testRegisterRateLimitedPerDevice(): void
+    {
+        [, $point] = $this->vapidKey();
+        for ($i = 0; $i < 20; $i++) {
+            $this->register($point, ip: "198.51.100.$i");   // from any IP
+        }
+        $body = (string) json_encode(['token' => strtoupper(self::TOKEN), 'env' => 'sandbox', 'vapid' => $point]);
+        $this->assertSame(429, $this->call('POST', '/v1/register', $body, ip: '203.0.113.9')->status);
+        $this->register($point, token: self::token(1));   // another phone isn't held up
+        $this->now += 3601;
+        $this->register($point);
+    }
+
+    public function testADeviceKeepsItsFiftyLatestAddresses(): void
+    {
+        [$key, $point] = $this->vapidKey();
+        $ids = [];
+        for ($i = 0; $i < 50; $i++) {
+            $ids[] = $this->register($point, ip: "198.51.100.$i")['id'];
+            $this->now += 181;   // 20 an hour per device
+        }
+        // The first is in use: its push keeps it, and the least used one goes instead
+        $auth = $this->vapidHeader($key, $point);
+        $this->assertSame(201, $this->call('POST', "/push/{$ids[0]}", 'x', ['Authorization' => $auth,
+                                                                         'Content-Encoding' => 'aes128gcm'])->status);
+        $this->now += 181;
+        $other = $this->register($point, token: self::token(1));
+        $new = $this->register($point);
+        $this->assertNotNull($this->store->address($ids[0]));
+        $this->assertNull($this->store->address($ids[1]));
+        $this->assertNotNull($this->store->address($ids[2]));
+        $this->assertNotNull($this->store->address($new['id']));
+        $this->assertNotNull($this->store->address($other['id']));   // another phone's are its own
     }
 
     public function testGetAndDeleteNeedTheSecret(): void

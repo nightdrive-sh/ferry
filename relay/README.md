@@ -11,8 +11,9 @@ key can't be given to every computer, so the relay holds it, and passes on what 
 - `GET /health` answers `200 ok` when PHP and the database work, for the uptime monitor, and deletes the rate counters
   whose window has ended.
 
-It keeps only `address → APNs token, environment, VAPID key, the secret's hash` and rate counters (IPs as salted hashes):
-no content, and nothing expires until the app deletes the address or Apple says its token is dead. Feature Design Oy runs
+It keeps only `address → APNs token, environment, VAPID key, the secret's hash` and rate counters (IPs and tokens as
+salted hashes): no content, and nothing expires until the app deletes the address, Apple says its token is dead, or the
+device passes 50 addresses. Feature Design Oy runs
 it.
 
 ## API
@@ -26,7 +27,8 @@ Every answer is JSON, every error a status with a plain-text body, like Ferry's 
 → `201 {"endpoint": "https://push.nightdrive.sh/push/<id>", "secret": "<random>"}`. The `id` is 128 random bits, the
 secret is kept only as a hash. `env` comes from the app's own signing (its `aps-environment`), not from Debug or
 Release: a wrong one gives `BadDeviceToken`, which deletes the address. 400 for a malformed token or key, 413 over 1 KiB,
-429 over 30 registrations an hour per IP.
+429 over 30 registrations an hour per IP or 20 per device (its token). A device keeps 50 addresses at most: a new one
+past that deletes its least recently used (by its last push, else when it was made), whose computer then gets 404.
 
 **`GET /push/<id>`** with `Authorization: Bearer <secret>`, from the app: 204 if the address exists, 404 if not, so
 the app notices an address the relay dropped and registers again.
@@ -45,8 +47,8 @@ service.
   (`apns-push-type: background`, priority 5, `{"aps": {"content-available": 1}, "a": …, "m": …}`), which shows nothing
   and wakes the app itself rather than its notification extension.
 - 201 when Apple has it. 404 for an unknown address and 410 when Apple says the token is dead (the address is then
-  deleted): either drops the computer's subscription. 429 over 30 pushes a minute per address or 600 an hour per
-  sending IP, 502 when Apple refuses it otherwise.
+  deleted): either drops the computer's subscription. 429 over 30 pushes a minute per address, 300 an hour per
+  device (all its addresses, counted once signed) or 600 an hour per sending IP, 502 when Apple refuses it otherwise.
 
 **What the phone gets:**
 ```json

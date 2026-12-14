@@ -19,6 +19,11 @@ final class Relay
     public const PUSHES_PER_MINUTE = 30;   // per address
     public const PUSHES_PER_HOUR = 600;    // per sending IP
     public const REGISTERS_PER_HOUR = 30;  // per IP
+    // Per device (its APNs token), whichever IPs and computers it comes through: a beta open to anyone (Nightdrive
+    // #4996) mustn't let one phone, or someone who got its token, fill the database or drown it in notifications
+    public const DEVICE_REGISTERS_PER_HOUR = 20;
+    public const DEVICE_PUSHES_PER_HOUR = 300;
+    public const ADDRESSES_PER_DEVICE = 50;   // more computers than anyone has: past it, the least used one goes
 
     /** APNs reasons that mean the token will never work again. */
     private const DEAD_TOKEN = ['BadDeviceToken', 'DeviceTokenNotForTopic', 'Unregistered'];
@@ -80,9 +85,17 @@ final class Relay
             || !is_string($vapid) || Es256::publicKey($vapid) === null) {
             return Response::text(400, 'Expected {"token": hex, "env": "production"|"sandbox", "vapid": a P-256 key}');
         }
+        $token = strtolower($token);
+        $now = ($this->now)();
+        if ($this->store->hit($this->store->deviceKey($token) . ':register', 3600, $now) > self::DEVICE_REGISTERS_PER_HOUR) {
+            return Response::text(429, 'Too many registrations, try again later');
+        }
+        // An app that lost its state (a reinstall that kept the token) leaves its old addresses behind: the oldest go,
+        // and a computer still using one gets 404 and is registered again by the app's next check
+        $this->store->trimDevice($token, self::ADDRESSES_PER_DEVICE - 1);
         $id = Es256::b64u(random_bytes(16));
         $secret = Es256::b64u(random_bytes(24));
-        $this->store->addAddress($id, strtolower($token), $env, $vapid, hash('sha256', $secret), ($this->now)());
+        $this->store->addAddress($id, $token, $env, $vapid, hash('sha256', $secret), $now);
         return Response::json(201, ['endpoint' => "{$this->origin}/push/$id", 'secret' => $secret]);
     }
 
@@ -130,6 +143,10 @@ final class Relay
         }
         if ($this->store->hit("addr:$id", 60, $now) > self::PUSHES_PER_MINUTE) {
             return Response::text(429, 'Too many notifications, try again later');
+        }
+        // Counted only once signed, as the address's: an unsigned flood can't spend the device's hour
+        if ($this->store->hit($this->store->deviceKey($a['token']) . ':push', 3600, $now) > self::DEVICE_PUSHES_PER_HOUR) {
+            return Response::text(429, 'Too many notifications to this device, try again later');
         }
         $urgency = strtolower($r->header('Urgency'));
         // A computer's "awake" push (docs/protocol.md › Notifications) shows nothing: it wakes the app, which sends
