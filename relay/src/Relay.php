@@ -24,6 +24,8 @@ final class Relay
     public const DEVICE_REGISTERS_PER_HOUR = 20;
     public const DEVICE_PUSHES_PER_HOUR = 300;
     public const ADDRESSES_PER_DEVICE = 50;   // more computers than anyone has: past it, the least used one goes
+    // The token isn't proved at registration: someone holding a phone's token could spend its hour or push its
+    // addresses out. A token is known only to the phone, Apple and this database, the same as before the limits.
 
     /** APNs reasons that mean the token will never work again. */
     private const DEAD_TOKEN = ['BadDeviceToken', 'DeviceTokenNotForTopic', 'Unregistered'];
