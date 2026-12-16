@@ -119,6 +119,8 @@ notification itself shows can only be seen here.
       phone's Tailscale waking). The notification has no Copy button, also when long-pressed: iOS doesn't let a
       notification's action write the clipboard, so only the tap copies.
 - [ ] An image and a file (`ferry send photo.jpg`) each notify with the file's name.
+- [ ] Send Clipboard in Nightdrive's Ferry menu (`ferry send-clipboard`) with a screenshot on the clipboard → it arrives
+      as a picture named "Clipboard <date> <time>.png"; with a copied text → as a text.
 - [ ] A tap on the text's notification opens Ferry with the item highlighted, says "Copied", and the code is on the
       clipboard. The same with a long text (over ~2,500 characters): the whole text is copied, not the preview.
 - [ ] A long text sent while Nightdrive then sleeps: the tap says "Couldn't reach Nightdrive" and copies nothing.

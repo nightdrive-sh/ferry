@@ -19,7 +19,7 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import look  # noqa: E402
-from ferry import computers, config, desktop, install, notices, store  # noqa: E402
+from ferry import clipboard, computers, config, install, notices, store  # noqa: E402
 from tray import Tray  # noqa: E402
 from widgets import background, HYPRLAND, ICONS, load_fonts  # noqa: E402
 from window import Window  # noqa: E402
@@ -142,20 +142,21 @@ class App(Gtk.Application):
         self.window.show_page(page)
 
     def send_clipboard(self):
-        """From the tray's menu, without the window in front: the desktop's clipboard tools (the package's), a text."""
+        """From the tray's menu, without the window in front: the desktop's clipboard tools (the package's), as
+        `ferry send-clipboard` sends: a text, an image or copied files."""
         def work():
-            text = desktop.paste_text()
-            if not (text or "").strip():
-                notices.notify("The clipboard has no text", "Copy a text or a link first")
+            out = clipboard.outgoing()
+            if not out:
+                notices.notify(clipboard.NOTHING, "Copy a text, a link or an image first")
                 return
             devs = computers.devices()
             dev = computers.target(devs)
             if not dev:
                 notices.notify("Couldn't send", "No device to send to: add one with Add Device")
                 return
-            state, detail = computers.send(dev, text=text, clip=True)
+            state, detail = clipboard.send(dev, out)
             title = {"failed": "Couldn't send", "waiting": f"Waiting for {dev['name']}"}.get(state, f"Sent to {dev['name']}")
-            notices.notify(title, detail if state == "failed" else look.oneline(text)[:120])
+            notices.notify(title, detail if state == "failed" or out[0] != "text" else look.oneline(out[1])[:120])
         background(work)
 
     # MARK: The tray

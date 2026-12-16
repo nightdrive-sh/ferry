@@ -5,7 +5,7 @@ import subprocess
 import sys
 import time
 
-from . import computers, config, controls, desktop, notices, outbox, store, tailnet
+from . import clipboard, computers, config, controls, desktop, notices, outbox, store, tailnet
 
 
 def ago(t):
@@ -88,13 +88,19 @@ def get(it):
 
 def send(args, dev):
     """Files when every argument is one, a text otherwise; with no arguments, what is piped in or the clipboard."""
-    if args in ([], ["-"]):
-        piped = args == ["-"] or not sys.stdin.isatty()
-        text = sys.stdin.read() if piped else desktop.paste_text()
+    if args in ([], ["-"]) and (args == ["-"] or not sys.stdin.isatty()):
+        text = sys.stdin.read()
         if not text.strip():
-            print("Nothing to send: " + ("the input is empty" if piped else "the clipboard has no text"), file=sys.stderr)
+            print("Nothing to send: the input is empty", file=sys.stderr)
             return 1
         err, what = computers.send(dev, text=text), f'"{oneline(text, 60)}"'
+    elif not args:   # the clipboard, as Send Clipboard sends it: a text, an image or copied files
+        out = clipboard.outgoing()
+        if not out:
+            print("Nothing to send: the clipboard has no text, image or files", file=sys.stderr)
+            return 1
+        err = clipboard.send(dev, out)
+        what = f'"{oneline(out[1], 60)}"' if out[0] == "text" else err[1]
     elif any(os.path.exists(p) for p in args):
         missing = [p for p in args if not os.path.exists(p)]
         if missing:

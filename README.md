@@ -54,6 +54,7 @@ A computer that ran Nightdrive's Ferry plugin keeps everything: its state (the b
 | Command | What it does |
 | --- | --- |
 | `ferry send [file…]` | Sends files, or a text; with nothing, the clipboard. `--to DEVICE` for another device than the picked one |
+| `ferry send-clipboard` | Sends the clipboard, as Send Clipboard in a desktop's menu does: a text, an image (a screenshot) as a picture, or files copied in a file manager. A computer puts a text or an image on its own clipboard |
 | `ferry devices` | Your other computers running Ferry and your phones, the picked one marked |
 | `ferry target [DEVICE]` | The device sends go to, or picks another |
 | `ferry list` | What's in the box, numbered, and the sends waiting for a computer that is asleep or off |

@@ -1,6 +1,7 @@
 """Ferry: a mailbox between your devices, over Tailscale. This is a Linux computer's side of it.
 
-    ferry send [FILE…|TEXT]       files, or a text; with nothing: what is piped in, or the clipboard (--to DEVICE: see below)
+    ferry send [FILE…|TEXT]       files, or a text; with nothing: what is piped in, or the clipboard, as send-clipboard
+                                  sends it (--to DEVICE: see below)
     ferry list                    what's in the box, numbered: what was received (1 is the newest), then what was sent
     ferry get [N]                 an item (1, the newest received, by default): a text printed (to a terminal, its
                                   control characters as escapes), a file copied here
@@ -20,7 +21,8 @@
     ferry add FILE…               sends files (or a folder's files) without a word (the menu's drop)
     ferry pick                    the same, files chosen in a file dialog (several at once); then the menu says "Sent"
     ferry text TEXT               sends a text
-    ferry send-clipboard          sends the clipboard's text (a notification if it has none); to a computer, onto its clipboard
+    ferry send-clipboard          sends the clipboard: its text, an image (a screenshot) as a file, or files copied in a
+                                  file manager (a notification if it has none of them); to a computer, onto its clipboard
     ferry devices                 the owner's other devices (computers running Ferry, phones that used it), the picked one marked
     ferry target [DEVICE]         the device sends go to (the last one picked), or picks one
     ferry forget DEVICE           a device off every computer's and phone's lists, until it is added again
@@ -36,8 +38,8 @@ import shutil
 import subprocess
 import sys
 
-from . import (computers, config, controls, desktop, forget, install, notices, outbox, push, server, store, tailnet,
-               terminal, updates)
+from . import (clipboard, computers, config, controls, desktop, forget, install, notices, outbox, push, server, store,
+               tailnet, terminal, updates)
 
 
 def listing():
@@ -155,12 +157,12 @@ def main():
             if not " ".join(rest).strip():
                 return 1
             return quiet(computers.send(dev, text=" ".join(rest)), dev)
-        text = desktop.paste_text()
-        if not text.strip():
-            notices.notify("The clipboard has no text", "Copy a text or a link first")
-            computers.mark_sent("", "", "The clipboard has no text")
+        out = clipboard.outgoing()
+        if not out:
+            notices.notify(clipboard.NOTHING, "Copy a text, a link or an image first")
+            computers.mark_sent("", "", clipboard.NOTHING)
             return 1
-        return quiet(computers.send(dev, text=text, clip=True), dev)
+        return quiet(clipboard.send(dev, out), dev)
     elif cmd == "devices":
         devs = computers.devices()
         t = computers.target(devs)
