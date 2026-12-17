@@ -61,7 +61,7 @@ session needs are in `AGENTS.md`; this is read when work reaches a part.
   installs a release (or `--from linux`) into `~/.local/lib/ferry` and runs `ferry enable`. A desktop's own menu reads
   `ferry list --json` and hears of changes through `~/.config/ferry/hook`.
 - `linux/app/`: the Linux app, the Mac popover's content as a GTK 4 window (`ferry app`, PyGObject, no libadwaita), in
-  Ferry's own colours and JetBrains Mono. `ferry_app.py` (the app), `window.py` (with `pages.py` and `actions.py` as its
+  Ferry's own colours and the desktop's font (JetBrains Mono only for codes, addresses and commands). `ferry_app.py` (the app), `window.py` (with `pages.py` and `actions.py` as its
   mixins), `widgets.py` and `tray.py` import the `ferry` package's modules and only draw and run things off the main
   loop: what it shows and does (setup steps `setup_step()`, sending `deliver()`, updates
   `check_update()`) is the server's, so `ferry list --json` says the same. `look.py` is what needs no GTK (the palette

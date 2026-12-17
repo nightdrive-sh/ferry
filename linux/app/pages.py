@@ -318,7 +318,7 @@ class PagesMixin:
             tile.add_css_class("device")
             inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, valign=Gtk.Align.CENTER, vexpand=True)
             inner.append(ICONS.image(look.device_icon(d), "accent", 26, 1.6))
-            name = label(d["name"], "mono", xalign=0.5, ellipsize=True)
+            name = label(d["name"], "item", xalign=0.5, ellipsize=True)
             name.set_max_width_chars(1)
             name.set_hexpand(True)
             inner.append(name)

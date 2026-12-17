@@ -17,10 +17,6 @@
 <title>Ferry</title>
 <style>
   /* Ferry's colours (the violet theme, as in the apps) */
-  /* Ferry's font, the apps' JetBrains Mono, from the computer (bin/ferry serves web/fonts); the system's otherwise */
-  @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("font/JetBrainsMono-Regular.ttf"); }
-  @font-face { font-family: "JetBrains Mono"; font-weight: 500 600; font-display: swap; src: url("font/JetBrainsMono-Medium.ttf"); }
-  @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap; src: url("font/JetBrainsMono-Bold.ttf"); }
   :root {
     --bg: #0b0b0d; --card: #16121b; --hover: #1f1528; --sel: #35253d; --border: #3a2f45;
     --text: #c9bdd3; --dim: #9486a3; --accent: #e0bff2; --primary: #c071eb;
@@ -32,7 +28,8 @@
   html, body { margin: 0; background: var(--bg); color: var(--text); }
   /* As in Ferry's iPhone app: a large title, Received on one card, and the ways to send in a bar at the bottom */
   body {
-    font: 15px/1.45 "JetBrains Mono", ui-monospace, Menlo, monospace;
+    /* The system's own font, as the apps' text is: nothing on the page is shown as is to be typed by hand */
+    font: 15px/1.45 -apple-system, system-ui, sans-serif;
     padding: calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px)
              calc(env(safe-area-inset-bottom) + var(--dock)) calc(env(safe-area-inset-left) + 16px);
     max-width: 640px; margin: 0 auto;
@@ -97,9 +94,9 @@
   .item .lead img { width: 100%; height: 100%; object-fit: cover; }
   .item .lead .i { width: 26px; height: 26px; stroke-width: 1.75; }
   .item .body { flex: 1; min-width: 0; }
-  .item .title { font-size: 15px; color: var(--accent); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis;
+  .item .title { font-size: 16px; color: var(--accent); overflow: hidden; text-overflow: ellipsis;
                  white-space: nowrap; }
-  .item .meta { font-size: 13px; color: var(--dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--dim); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .act { width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; flex: none; }
   .item .act .i { width: 22px; height: 22px; }
   .empty { color: var(--dim); font-size: 14px; padding: 18px 20px; }

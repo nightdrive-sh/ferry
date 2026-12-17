@@ -2,7 +2,9 @@
 (ferry_app.py) draws with these, and the tests check them on any computer.
 
 The colours are the iPhone and Mac apps' (ios/Shared/Colors.xcassets), light and dark: Ferry's own look rather than
-the desktop's theme, as on the Mac. Content is in JetBrains Mono, chrome in the desktop's own font."""
+the desktop's theme, as on the Mac. Text is in the desktop's own font (Inter on Nightdrive), content as well as chrome;
+JetBrains Mono only for what is shown exactly as is and may be typed or compared by hand: a one-time code, an address,
+a command (the .mono and .code classes)."""
 import json
 import os
 import re
@@ -221,15 +223,15 @@ window.ferry .title {{ font-weight: 600; padding: 0; }}
 .ferry label {{ color: {p["text"]}; }}
 .ferry .mono {{ font-family: {MONO}; }}
 .ferry .dim, .ferry label.dim {{ color: {p["dim"]}; }}
-.ferry label.section {{ font-family: {MONO}; font-weight: 700; font-size: 0.78em; letter-spacing: 1.5px;
+.ferry label.section {{ font-weight: 700; font-size: 0.78em; letter-spacing: 1.5px;
     color: {p["primary"]}; }}
 .ferry label.away {{ color: {p["away"]}; }}
 .ferry label.code {{ font-family: {MONO}; font-weight: 600; font-size: 1.35em; letter-spacing: 3px;
     color: {p["accent"]}; }}
-.ferry label.copied {{ color: {p["primary"]}; font-family: {MONO}; font-weight: 500; }}
+.ferry label.copied {{ color: {p["primary"]}; font-weight: 500; }}
 .ferry label.title-step {{ font-weight: 700; font-size: 1.1em; }}
-.ferry label.meta {{ font-family: {MONO}; font-size: 0.82em; color: {p["dim"]}; }}
-.ferry label.item {{ font-family: {MONO}; font-size: 0.92em; }}
+.ferry label.meta {{ font-size: 0.85em; font-feature-settings: "tnum"; color: {p["dim"]}; }}
+.ferry label.item {{ font-size: 1em; }}
 
 .ferry button.fb, .ferry menubutton.fb > button {{ background: {p["card"]}; background-image: none; color: {p["text"]}; border: 1px solid {p["border"]};
     box-shadow: none; text-shadow: none; border-radius: 999px; padding: 4px 14px; min-height: 26px; outline: none; }}
@@ -272,7 +274,7 @@ window.ferry .title {{ font-weight: 600; padding: 0; }}
 .ferry .banner {{ background: {p["tile"]}; border-radius: 10px; padding: 6px 6px 6px 12px; }}
 .ferry .command {{ background: {p["tile"]}; border-radius: 8px; padding: 6px 6px 6px 10px; }}
 .ferry entry {{ background: {p["card"]}; color: {p["text"]}; border: 1px solid {p["border"]}; border-radius: 10px;
-    box-shadow: none; font-family: {MONO}; min-height: 32px; caret-color: {p["primary"]}; }}
+    box-shadow: none; min-height: 32px; caret-color: {p["primary"]}; }}
 .ferry entry:focus-within {{ border-color: {p["primary"]}; outline: none; }}
 .ferry entry selection {{ background: alpha({p["primary"]}, 0.35); }}
 popover.ferry > contents {{ background: {p["card"]}; color: {p["text"]}; border: 1px solid {p["border"]};

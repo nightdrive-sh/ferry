@@ -176,7 +176,7 @@ class Window(PagesMixin, ActionsMixin, Gtk.ApplicationWindow):
         pill_box = Gtk.Box(spacing=7)
         self.pill_dot = Gtk.Box(valign=Gtk.Align.CENTER)
         self.pill_dot.add_css_class("dot")
-        self.pill_name = label("No devices yet", "mono")
+        self.pill_name = label("No devices yet")
         pill_box.append(self.pill_dot)
         pill_box.append(self.pill_name)
         pill_box.append(ICONS.image("chevrons-up-down", "dim", 12))
@@ -268,7 +268,7 @@ class Window(PagesMixin, ActionsMixin, Gtk.ApplicationWindow):
             if not d.get("online"):
                 dot.add_css_class("away")
             row.append(dot)
-            name = label(d["name"], "mono")
+            name = label(d["name"])
             name.set_hexpand(True)
             row.append(name)
             row.append(ICONS.image(look.device_icon(d), "dim", 14))
