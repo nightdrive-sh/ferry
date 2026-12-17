@@ -3,7 +3,7 @@
 # of their own (made here, deleted afterwards), so a simulator another run uses is left alone. FerryUITests/AppStoreShots
 # walks the demo and asks for each picture; this script takes it with `simctl io screenshot`, under a 9:41 status bar.
 #
-#   ios/appstore-shots.sh                  → build/appstore-shots/dark/{6.9,6.3}/1-arrived.png …
+#   ios/appstore-shots.sh                  → build/appstore-shots/dark/{6.9,6.3,13}/1-arrived.png …
 set -euo pipefail
 cd "$(dirname "$0")"
 # App Store Connect refuses a screenshot with an alpha channel, which simctl's PNGs have
@@ -13,10 +13,12 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 APPEARANCE=dark
 if [ "${1:-}" = --appearance ]; then APPEARANCE=$2; shift 2; fi
 OUT=$(mkdir -p "${1:-build/appstore-shots}/$APPEARANCE" && cd "${1:-build/appstore-shots}/$APPEARANCE" && pwd)
-RUNTIME=$(xcrun simctl list runtimes available | sed -n 's/^iOS 26.* - \(com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]*\).*/\1/p' | tail -1)
+# The newest iOS installed, the one the App Store's visitors mostly run
+RUNTIME=$(xcrun simctl list runtimes available | sed -n 's/^iOS .* - \(com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]*\).*/\1/p' | tail -1)
 
-# The App Store's sizes: 6.9" (1320×2868, the one required) and 6.3" (1206×2622)
-SIZES=("6.9:iPhone 17 Pro Max" "6.3:iPhone 17 Pro")
+# The App Store's sizes: iPhone 6.9" (1320×2868) and 6.3" (1206×2622), and the 13" iPad (2064×2752), which App Store
+# Connect asks for since the app runs on the iPad (device families 1 and 2)
+SIZES=("6.9:iPhone 17 Pro Max" "6.3:iPhone 17 Pro" "13:iPad Pro 13-inch (M5)")
 MADE=()
 # shellcheck disable=SC2154  # d is the loop's own variable, inside the trap's string
 trap 'for d in "${MADE[@]+"${MADE[@]}"}"; do xcrun simctl shutdown "$d" 2>/dev/null || true; xcrun simctl delete "$d" || true; done' EXIT
