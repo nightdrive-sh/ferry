@@ -53,7 +53,7 @@ struct ShareSheet: View {
                 .frame(width: 36, height: 36)
                 .background(Theme.tile, in: .rect(cornerRadius: 9))
             Text(model.summary ?? (model.payloads == nil ? "Preparing…" : ""))
-                .font(.mono(.body))
+                .font(.body)
                 .foregroundStyle(model.summary == nil ? Theme.dim : Theme.text)
                 .lineLimit(2)
             Spacer(minLength: 0)
@@ -104,7 +104,7 @@ struct ShareSheet: View {
                 Image(systemName: symbol(device.kind))
                     .font(.system(size: 22, weight: .regular))
                     .foregroundStyle(Theme.accent)
-                Text(device.name).font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(device.name).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
                 // A computer that sleeps gets it when it is back (the outbox); a phone always takes it (the box)
                 if device.kind == .computer && !device.online {
                     Text("Asleep").font(.system(size: 10)).foregroundStyle(Theme.dim)
@@ -158,7 +158,7 @@ struct ShareSheet: View {
             Text(title).font(.system(.title3, weight: .semibold)).foregroundStyle(Theme.text)
             if let note { Text(note).font(.callout).foregroundStyle(Theme.dim) }
             if let summary = model.summary {
-                Text(summary).font(.mono(.footnote)).foregroundStyle(Theme.dim).lineLimit(2).multilineTextAlignment(.center)
+                Text(summary).font(.footnote).foregroundStyle(Theme.dim).lineLimit(2).multilineTextAlignment(.center)
             }
         }
         .padding(.horizontal, 24)

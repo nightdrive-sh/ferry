@@ -1,5 +1,4 @@
 import AppKit
-import CoreText
 import FerryKit
 import SwiftUI
 
@@ -10,10 +9,6 @@ final class ShareViewController: NSViewController {
     private var running: Task<Void, Never>?
 
     override func loadView() {
-        // A Mac bundle has no UIAppFonts: JetBrains Mono is registered for the process, as the app does
-        let fonts = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
-        CTFontManagerRegisterFontURLs(fonts as CFArray, .process, true, nil)
-
         let box = SendableItems(extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? [])
         let model = MacShareModel.toApp { await Self.payloads(box.items) }
         self.model = model

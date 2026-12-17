@@ -15,7 +15,7 @@ struct DeviceTile: View {
             Image(systemName: device.kind.symbol)
                 .font(.system(size: 24, weight: .regular))
                 .foregroundStyle(Theme.accent)
-            Text(device.name).font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(device.name).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: 96)
         .background(Theme.tile, in: .rect(cornerRadius: 12))

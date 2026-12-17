@@ -28,7 +28,7 @@ struct DevicesSection: View {
     private func row(_ device: Device, @ViewBuilder action: () -> some View) -> some View {
         HStack {
             Image(systemName: Self.symbol(device.kind)).foregroundStyle(Theme.dim).frame(width: 18)
-            Text(device.name).font(.mono(.body)).foregroundStyle(Theme.text)
+            Text(device.name).font(.body).foregroundStyle(Theme.text)
                 .lineLimit(1).truncationMode(.middle)
             Spacer()
             action()

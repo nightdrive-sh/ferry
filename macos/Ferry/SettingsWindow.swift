@@ -107,7 +107,7 @@ struct SettingsView: View {
                 Toggle("Check for Updates Automatically", isOn: $checksForUpdates)
                     .onChange(of: checksForUpdates) { Updates.shared.checksAutomatically = checksForUpdates }
                 HStack {
-                    Text(version).font(.mono(.footnote))
+                    Text(version).font(.footnote)
                     Spacer()
                     Button("Check Now") { Updates.shared.checkForUpdates() }
                 }

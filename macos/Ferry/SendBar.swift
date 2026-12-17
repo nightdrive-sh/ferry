@@ -40,9 +40,9 @@ struct SendBar: View {
             HStack(spacing: 7) {
                 if let target = model.target {
                     Circle().fill(target.online ? Theme.online : Theme.away).frame(width: 8, height: 8)
-                    Text(target.name).font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.text)
+                    Text(target.name).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
                 } else {
-                    Text("No devices yet").font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.dim)
+                    Text("No devices yet").font(.subheadline.weight(.medium)).foregroundStyle(Theme.dim)
                 }
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.dim)
             }
@@ -142,7 +142,7 @@ struct SendBar: View {
         HStack(alignment: .bottom, spacing: 8) {
             TextField("Type a text", text: $text, axis: .vertical)
                 .lineLimit(1...5)
-                .font(.mono(.body))
+                .font(.body)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 // Return sends, Shift-Return starts a new line, Escape gives up

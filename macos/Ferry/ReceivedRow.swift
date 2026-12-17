@@ -38,7 +38,7 @@ struct ReceivedRow: View {
                     tile
                     VStack(alignment: .leading, spacing: 2) {
                         title
-                        Text(meta).font(.mono(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
+                        Text(meta).font(.footnote).foregroundStyle(Theme.dim).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
@@ -79,13 +79,13 @@ struct ReceivedRow: View {
 
     @ViewBuilder private var title: some View {
         if copied {
-            Text("Copied").font(.mono(.body, weight: .medium)).foregroundStyle(Theme.primary)
+            Text("Copied").font(.body.weight(.medium)).foregroundStyle(Theme.primary)
         } else if let code {
             Text(code).font(.code).tracking(3).foregroundStyle(Theme.accent)
         } else {
             // One line: a text's line breaks show as spaces, and Copy still gives them
             Text(isFile ? (item.name ?? "file") : (item.text ?? "").components(separatedBy: .newlines).joined(separator: " "))
-                .font(.mono(.body)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+                .font(.body).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
         }
     }
 

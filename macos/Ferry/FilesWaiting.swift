@@ -17,7 +17,7 @@ struct FilesWaiting: View {
             HStack(spacing: 6) {
                 Image(systemName: files.count == 1 ? "doc" : "doc.on.doc").foregroundStyle(Theme.dim)
                 Text(files.count == 1 ? files[0].lastPathComponent : String(localized: "\(files.count) files"))
-                    .font(.mono(.footnote)).foregroundStyle(Theme.text)
+                    .font(.footnote).foregroundStyle(Theme.text)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer()
                 Button("Cancel") { model.filesWaiting = [] }

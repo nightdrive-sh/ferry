@@ -19,8 +19,8 @@ struct WaitingRow: View {
                 .frame(width: 36, height: 36)
                 .background(Theme.tile, in: .rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text(send.what).font(.mono(.body)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
-                Text(meta).font(.mono(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
+                Text(send.what).font(.body).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+                Text(meta).font(.footnote).foregroundStyle(Theme.dim).lineLimit(1)
             }
             Spacer(minLength: 0)
             Button(action: cancel) {

@@ -81,7 +81,7 @@ struct MenuView: View {
             }
             .buttonStyle(.plain).foregroundStyle(Theme.accent)
             Spacer()
-            Text("ADD DEVICE").font(.mono(.caption, weight: .bold)).tracking(1.5).foregroundStyle(Theme.primary)
+            Text("ADD DEVICE").font(.caption.weight(.bold)).tracking(1).foregroundStyle(Theme.primary)
         }
         .padding(.horizontal, 8)
         .frame(height: 24)
@@ -117,7 +117,7 @@ struct MenuView: View {
             // The sends that wait come first and name the list; the received ones get a heading of their own below
             Text(SetupStep.needed(model) ? "FERRY" : dragging ? "DROP TO SEND" : !model.filesWaiting.isEmpty ? "SEND TO"
                     : model.waiting.isEmpty ? "RECEIVED" : "WAITING")
-                .font(.mono(.caption, weight: .bold)).tracking(1.5)
+                .font(.caption.weight(.bold)).tracking(1)
                 .foregroundStyle(Theme.primary)
             Spacer()
             if dragging || SetupStep.needed(model) || !model.filesWaiting.isEmpty {
@@ -173,7 +173,7 @@ struct MenuView: View {
                         }
                         if !model.waiting.isEmpty && !model.received.isEmpty {
                             HStack {
-                                Text("RECEIVED").font(.mono(.caption, weight: .bold)).tracking(1.5)
+                                Text("RECEIVED").font(.caption.weight(.bold)).tracking(1)
                                     .foregroundStyle(Theme.primary)
                                 Spacer()
                                 if !confirmingClear { clearButton }

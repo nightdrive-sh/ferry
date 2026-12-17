@@ -18,9 +18,6 @@
 		FE100301 /* FerryKit in Frameworks (share) */ = {isa = PBXBuildFile; productRef = FE100302; };
 		FE100303 /* Theme.swift in Sources (share) */ = {isa = PBXBuildFile; fileRef = FE100211; };
 		FE100304 /* Colors.xcassets in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100212; };
-		FE100305 /* JetBrainsMono-Regular.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100213; };
-		FE100306 /* JetBrainsMono-Medium.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100214; };
-		FE100307 /* JetBrainsMono-Bold.ttf in Resources (share) */ = {isa = PBXBuildFile; fileRef = FE100215; };
 		FE100308 /* FerryShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FE100311; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -149,7 +146,7 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		FE100111 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (FE100202, FE100203, FE100204, FE100205); runOnlyForDeploymentPostprocessing = 0; };
-		FE100353 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (FE100304, FE100305, FE100306, FE100307); runOnlyForDeploymentPostprocessing = 0; };
+		FE100353 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (FE100304); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
