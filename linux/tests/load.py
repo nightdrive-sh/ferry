@@ -24,6 +24,9 @@ def owner(name):
     raise AttributeError(name)
 
 # The Mac, where these tests also run, has no /proc/net/tcp to say whose a connection is: the tests that talk to a real
-# server there take every connection as their own (test_peers checks the real thing on Linux)
+# server there take every connection as their own (test_peers checks the real thing on Linux). A test that hands it a
+# table of its own (test_peers' Table) still gets the real check, which reads only that file.
 if not os.path.exists(peers.TABLE):
-    peers.trusted = lambda client, server, table=None, me=None: True
+    _trusted = peers.trusted
+    peers.trusted = lambda client, server, table=None, me=None: \
+        True if table is None else _trusted(client, server, table, me)
