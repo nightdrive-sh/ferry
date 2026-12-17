@@ -17,6 +17,7 @@ struct ReceivedRow: View {
     let act: (RowAction) -> Void
 
     @State private var copied = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var item: Item { received.item }
     private var isImage: Bool { item.kind == .file && (item.type ?? "").hasPrefix("image/") }
@@ -38,8 +39,11 @@ struct ReceivedRow: View {
                     tile
                     VStack(alignment: .leading, spacing: 2) {
                         title
-                        Text(meta).font(.mono(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
+                        // At the largest sizes one line holds only the first word of these: they wrap there instead
+                        Text(meta).font(.footnote).foregroundStyle(Theme.dim).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     }
+                    // A button's label centres its lines, which the largest sizes wrap
+                    .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
@@ -81,13 +85,13 @@ struct ReceivedRow: View {
 
     @ViewBuilder private var title: some View {
         if copied {
-            Text("Copied").font(.mono(.body, weight: .medium)).foregroundStyle(Theme.primary)
+            Text("Copied").font(.body.weight(.medium)).foregroundStyle(Theme.primary)
         } else if isCode {
             Text(item.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
                 .font(.code).tracking(3).foregroundStyle(Theme.accent)
         } else {
             Text(item.kind == .text ? (item.text ?? "") : (item.name ?? "file"))
-                .font(.mono(.body)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
+                .foregroundStyle(Theme.text).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
         }
     }
 

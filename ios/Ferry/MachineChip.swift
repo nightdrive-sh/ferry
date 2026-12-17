@@ -24,7 +24,7 @@ struct MachineChip: View {
         HStack(spacing: 7) {
             Circle().fill(model.target.flatMap { model.status[$0] }?.reachable == false ? Theme.away : Theme.online)
                 .frame(width: 8, height: 8)
-            Text(model.name(of: model.target)).font(.mono(.subheadline, weight: .medium)).foregroundStyle(Theme.text)
+            Text(model.name(of: model.target)).font(.subheadline.weight(.medium)).foregroundStyle(Theme.text)
             if many {
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.dim)
             }

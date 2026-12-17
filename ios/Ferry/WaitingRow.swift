@@ -7,6 +7,7 @@ struct WaitingRow: View {
     let send: QueuedSend
     let now: Date
     let cancel: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 13) {
@@ -16,8 +17,9 @@ struct WaitingRow: View {
                 .frame(width: 50, height: 50)
                 .background(Theme.tile, in: .rect(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 2) {
-                Text(send.what).font(.mono(.body)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.tail)
-                Text(meta).font(.mono(.footnote)).foregroundStyle(Theme.dim).lineLimit(1)
+                Text(send.what).foregroundStyle(Theme.text).lineLimit(typeSize.isAccessibilitySize ? 3 : 1).truncationMode(.tail)
+                // At the largest sizes one line holds only the first word of these: they wrap there instead
+                Text(meta).font(.footnote).foregroundStyle(Theme.dim).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)

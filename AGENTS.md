@@ -64,8 +64,9 @@ iPhone and Linux apps, adding a phone, the relay, the mock computers). Read the 
 **Conventions**
 - English comments that explain why. Commit messages are English sentences saying what the user gets, e.g. "Ferry for
   iOS: the machine list remembers computers that sleep".
-- Colours come only from `Theme` (the asset catalog's colour sets, light and dark), content text in JetBrains Mono
-  (`Font.mono`), chrome in the system font.
+- Colours come only from `Theme` (the asset catalog's colour sets, light and dark). Text is in the system font with
+  Dynamic Type, content (names, times, texts, file names) as well as chrome; JetBrains Mono (`Font.mono`, `Font.code`)
+  only for what is shown exactly as is: a one-time code, an address, a key.
 - Copy is English, and setup texts say "a computer running Ferry", not Nightdrive: Ferry is meant for anyone on
   Tailscale.
 - Tailscale is the security layer: nothing may expose a computer to the internet or let another tailnet user in.

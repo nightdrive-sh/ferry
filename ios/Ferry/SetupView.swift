@@ -122,7 +122,6 @@ struct SetupView: View {
     private var nameField: some View {
         HStack {
             TextField("Computer name", text: $name)
-                .font(.mono(.body))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.URL)

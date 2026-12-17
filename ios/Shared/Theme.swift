@@ -18,7 +18,9 @@ enum Theme {
 }
 
 extension Font {
-    /// JetBrains Mono for content (codes, names, times), scaling with Dynamic Type like the text style it stands for.
+    /// JetBrains Mono, only for what is shown exactly as is and may be read out or compared character by character (a
+    /// one-time code, an address, a key). Names, times, texts and file names are in the system font, as the chrome is.
+    /// Scales with Dynamic Type like the text style it stands for.
     static func mono(_ style: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
         let name = switch weight {
         case .bold, .heavy, .black: "JetBrainsMono-Bold"

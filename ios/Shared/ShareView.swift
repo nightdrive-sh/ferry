@@ -14,6 +14,7 @@ struct ShareView: View {
     static let sheetRise: Duration = .milliseconds(500)
 
     @State private var shownAt = ContinuousClock.now
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -56,7 +57,7 @@ struct ShareView: View {
                 .foregroundStyle(Theme.text)
             if let note { Text(note).font(.subheadline).foregroundStyle(Theme.dim) }
             if let payloads = model.payloads {
-                Text(ShareContent.summary(payloads)).font(.mono(.footnote)).foregroundStyle(Theme.dim)
+                Text(ShareContent.summary(payloads)).font(.footnote).foregroundStyle(Theme.dim)
                     .lineLimit(2).multilineTextAlignment(.center)
             }
         }
@@ -74,9 +75,10 @@ struct ShareView: View {
                         .frame(width: 44, height: 44)
                         .background(Theme.tile, in: .rect(cornerRadius: 11))
                     if let payloads = model.payloads {
-                        Text(ShareContent.summary(payloads)).font(.mono(.body)).foregroundStyle(Theme.text).lineLimit(2)
+                        Text(ShareContent.summary(payloads)).foregroundStyle(Theme.text)
+                            .lineLimit(typeSize.isAccessibilitySize ? 5 : 2)   // two lines hold a few words there
                     } else {
-                        Text("Preparing…").font(.mono(.body)).foregroundStyle(Theme.dim)
+                        Text("Preparing…").foregroundStyle(Theme.dim)
                     }
                 }
                 .listRowBackground(Theme.card)
@@ -119,9 +121,9 @@ struct ShareView: View {
                     .opacity(row.reply == .asking ? 0.35 : 1)
                     .frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(row.machine.name).font(.mono(.body, weight: .medium)).foregroundStyle(Theme.text)
+                    Text(row.machine.name).font(.body.weight(.medium)).foregroundStyle(Theme.text)
                     if !row.subtitle.isEmpty {
-                        Text(row.subtitle).font(.mono(.footnote)).foregroundStyle(Theme.dim)
+                        Text(row.subtitle).font(.footnote).foregroundStyle(Theme.dim)
                     }
                 }
                 Spacer(minLength: 0)

@@ -13,7 +13,7 @@ struct PasteHelpView: View {
             Text("iOS asks every time an app reads what another app copied. Allow Ferry once, and Send Clipboard sends with one tap:")
                 .foregroundStyle(Theme.text)
             Text("Settings › Apps › Ferry › Paste from Other Apps › Allow")
-                .font(.mono(.callout, weight: .medium)).foregroundStyle(Theme.accent)
+                .font(.callout.weight(.medium)).foregroundStyle(Theme.accent)
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.card, in: .rect(cornerRadius: 12))
             Text("The setting is in your iPhone's language, and it shows once Ferry has asked to paste.")

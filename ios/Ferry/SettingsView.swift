@@ -123,13 +123,18 @@ struct SettingsView: View {
     private func row(_ m: KnownMachine) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(m.name).font(.mono(.body, weight: .medium)).foregroundStyle(Theme.text)
+                Text(m.name).font(.body.weight(.medium)).foregroundStyle(Theme.text)
                 let used = TargetRule.usedLabel(model.status[m.url])
-                Text(used.isEmpty ? m.url.host() ?? "" : used).font(.mono(.footnote)).foregroundStyle(Theme.dim)
+                // The address is shown as is, in Mono; when it was last used is ordinary text
+                if used.isEmpty {
+                    Text(m.url.host() ?? "").font(.mono(.footnote)).foregroundStyle(Theme.dim)
+                } else {
+                    Text(used).font(.footnote).foregroundStyle(Theme.dim)
+                }
             }
             Spacer()
             if m.isSetup {
-                Text("setup").font(.mono(.caption, weight: .medium)).foregroundStyle(Theme.primary)
+                Text("setup").font(.caption.weight(.medium)).foregroundStyle(Theme.primary)
                     .padding(.horizontal, 8).padding(.vertical, 3).background(Theme.tile, in: .capsule)
             }
         }

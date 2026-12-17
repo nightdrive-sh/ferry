@@ -17,7 +17,6 @@ struct ComposeSheet: View {
     var body: some View {
         NavigationStack {
             TextField("Text or link", text: $text, axis: .vertical)
-                .font(.mono(.body))
                 .foregroundStyle(Theme.text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
