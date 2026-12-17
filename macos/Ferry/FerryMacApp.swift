@@ -68,10 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if UserDefaults.standard.bool(forKey: "openWindow") { FerryWindow.show(model: model) }
             // `-dockMenu NAME` builds the Dock menu, logs it and chooses NAME in it, as a click in the Dock would
             if let name = UserDefaults.standard.string(forKey: "dockMenu") { dock?.choose(name) }
-            // `-snapshot FILE` draws Ferry's window into a PNG, for a picture without Screen Recording
+            // `-snapshot FILE` draws Ferry's popover, when `-openPopover` opened it, or its window into a PNG, for a
+            // picture without Screen Recording
             if let file = UserDefaults.standard.string(forKey: "snapshot") {
                 try? await Task.sleep(for: .seconds(2))
-                FerryWindow.snapshot(to: URL(filePath: file))
+                if status?.snapshot(to: URL(filePath: file)) != true { FerryWindow.snapshot(to: URL(filePath: file)) }
             }
             #endif
         }

@@ -80,6 +80,18 @@ final class StatusItem: NSObject, NSPopoverDelegate, NSWindowDelegate, NSDraggin
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
+    #if DEBUG
+    /// The open popover as AppKit draws it into a bitmap, as FerryWindow.snapshot does the window: false when it is
+    /// closed, so `-snapshot` draws the window instead
+    func snapshot(to file: URL) -> Bool {
+        guard popover.isShown, let frame = popover.contentViewController?.view.window?.contentView?.superview,
+              let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return false }
+        frame.cacheDisplay(in: frame.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: file)
+        return true
+    }
+    #endif
+
     func popoverDidShow(_ notification: Notification) {
         model.opened()
     }
