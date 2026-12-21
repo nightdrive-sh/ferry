@@ -77,8 +77,10 @@ final class DemoTests: XCTestCase {
         shot("4-notification")
         XCTAssertTrue(row("Hello from MacBook").waitForExistence(timeout: 3))
         XCTAssertFalse(app.descendants(matching: .any)["demoHint"].exists)   // answered: nothing more to say
+        let changes = clipboardChanges
         banner.tap()
-        XCTAssertTrue(app.staticTexts["Copied"].waitForExistence(timeout: 5))
+        assertCopiedToast(in: app)
+        XCTAssertTrue(waitForCopy(since: changes))   // MacBook's reply went on the clipboard
         shot("5-copied")
 
         app.buttons["Leave Demo"].tap()
@@ -115,9 +117,11 @@ final class DemoTests: XCTestCase {
         let banner = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'Hello from MacBook'")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
+        let changes = clipboardChanges
         banner.tap()
+        assertCopiedToast(in: app)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
-        XCTAssertTrue(app.staticTexts["Copied"].waitForExistence(timeout: 5))
+        XCTAssertTrue(waitForCopy(since: changes))
     }
 
     /// The demo lives in memory only: the next launch is at setup again.

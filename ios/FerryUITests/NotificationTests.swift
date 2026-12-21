@@ -67,8 +67,15 @@ final class NotificationTests: XCTestCase {
         mock("POST", "/mock/leave", ["text": "424242"])
         let notification = ferryBanner("424242")
         XCTAssertTrue(notification.waitForExistence(timeout: 10))
+        let changes = clipboardChanges
         notification.tap()
-        XCTAssertTrue(app.staticTexts["Copied"].waitForExistence(timeout: 8))   // Ferry is open, and says it copied
+        assertCopiedToast(in: app, timeout: 8)   // Ferry is open, and says it copied
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        XCTAssertTrue(waitForCopy(since: changes))
+        // A code leaves MacBook's box only once the app has copied it (docs/protocol.md › Codes and passwords)
+        let end = Date.now.addingTimeInterval(8)
+        while boxHolds("424242"), Date.now < end { RunLoop.current.run(until: .now.addingTimeInterval(0.2)) }
+        XCTAssertFalse(boxHolds("424242"))
     }
 
     /// Task 1802: opened from its notification, a text shows at once, not once every computer has answered. Nightdrive

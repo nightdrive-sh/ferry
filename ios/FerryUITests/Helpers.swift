@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 extension XCUIApplication {
@@ -68,5 +69,28 @@ extension XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         return false
+    }
+
+    /// How many times the clipboard has changed. Read by the test runner without reading what is on it, so iOS shows
+    /// no Paste prompt (which would stop the runner's main thread).
+    var clipboardChanges: Int { UIPasteboard.general.changeCount }
+
+    /// Whether something was copied after `count` (clipboardChanges taken before) within `timeout`.
+    func waitForCopy(since count: Int, timeout: TimeInterval = 8) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if clipboardChanges != count { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return false
+    }
+
+    /// The "Copied" a tapped notification shows, checked only before iOS 27. There XCUITest's tap on a banner returns
+    /// some 2 s after the app opened, so the toast's 2.5 s are nearly over when the test can look, and a snapshot later
+    /// it is gone (#5361); the copy itself (waitForCopy) is what every system checks.
+    func assertCopiedToast(in app: XCUIApplication, timeout: TimeInterval = 5, file: StaticString = #filePath,
+                           line: UInt = #line) {
+        if #available(iOS 27, *) { return }
+        XCTAssertTrue(app.staticTexts["Copied"].waitForExistence(timeout: timeout), file: file, line: line)
     }
 }
