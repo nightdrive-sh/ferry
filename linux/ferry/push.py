@@ -11,6 +11,7 @@ import struct
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -235,8 +236,9 @@ def send(subs, content, key, ttl, urgency):
             endpoints.post(req, timeout=10).read()
             took = True
         except urllib.error.HTTPError as e:
-            print(f"push to {urllib.parse.urlsplit(sub['endpoint']).netloc}: {e.code} {e.read()[:200]!r}",
-                  file=sys.stderr)
+            with e:
+                print(f"push to {urllib.parse.urlsplit(sub['endpoint']).netloc}: {e.code} {e.read()[:200]!r}",
+                      file=sys.stderr)
             if e.code in (404, 410):
                 gone.append(sub["endpoint"])
             took = took or e.code == 429   # the service is there, only busy: no use trying again at once
@@ -272,3 +274,5 @@ def relay_push(via, title, body, own, device=""):
         urllib.request.urlopen(req, timeout=10).read()
     except (OSError, ValueError) as e:
         print(f"relay through {via} failed: {e!r}", file=sys.stderr)
+        if isinstance(e, urllib.error.HTTPError):
+            e.close()

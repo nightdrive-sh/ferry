@@ -159,10 +159,12 @@ def deliver(entry, base):
             entry["files"].remove(f)
         return "sent"
     except urllib.error.HTTPError as e:
-        if e.code >= 500 and e.code != 507:   # tailscale serve's 502 while the computer's Ferry isn't up yet
-            print(f"waiting send to {base} not taken yet: {e.code}", file=sys.stderr)
-            return "missed"
-        notices.notify(f"Couldn't send to {entry['name']}", f"{what(entry)}: {e.read()[:200].decode(errors='replace')}")
+        with e:
+            if e.code >= 500 and e.code != 507:   # tailscale serve's 502 while the computer's Ferry isn't up yet
+                print(f"waiting send to {base} not taken yet: {e.code}", file=sys.stderr)
+                return "missed"
+            why = e.read()[:200].decode(errors="replace")
+        notices.notify(f"Couldn't send to {entry['name']}", f"{what(entry)}: {why}")
         return "refused"
     except (OSError, ValueError) as e:
         print(f"waiting send to {base} not taken yet: {e!r}", file=sys.stderr)

@@ -20,7 +20,11 @@ def probe(host):
     u = f"https://{host}{'' if config.HTTPS_PORT == 443 else f':{config.HTTPS_PORT}'}{config.MOUNT}/"
     try:
         req = urllib.request.Request(u + "api/ping", headers={"X-Ferry": "1"})
-        return pinged(host, u, json.loads(urllib.request.urlopen(req, timeout=4).read()))
+        with urllib.request.urlopen(req, timeout=4) as r:
+            return pinged(host, u, json.loads(r.read()))
+    except urllib.error.HTTPError as e:   # its connection stays open until it is closed
+        e.close()
+        return None
     except (OSError, ValueError, AttributeError):
         return None
 
@@ -225,8 +229,9 @@ def send(dev, files=None, text=None, clip=False):
             post_file(base, files[0], clip=clip)
             files = files[1:]
     except urllib.error.HTTPError as e:
-        print(f"send to {base} refused: {e.code}", file=sys.stderr)
-        return "failed", f"{dev['name']} refused it: {e.read()[:200].decode(errors='replace')}"
+        with e:
+            print(f"send to {base} refused: {e.code}", file=sys.stderr)
+            return "failed", f"{dev['name']} refused it: {e.read()[:200].decode(errors='replace')}"
     except (OSError, ValueError) as e:
         if dev.get("online", True):
             print(f"send to {base} failed: {e!r}, so it waits", file=sys.stderr)

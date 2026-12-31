@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -185,8 +186,8 @@ def ask_own(u):
     req = urllib.request.Request(u, headers={"X-Ferry": "1", "User-Agent": f"Ferry/{config.VERSION}"})
     try:
         urllib.request.urlopen(req, timeout=120).close()
-    except urllib.error.HTTPError:
-        pass   # an answer all the same: the TLS handshake, which waited for the certificate, is behind it
+    except urllib.error.HTTPError as e:
+        e.close()   # an answer all the same: the TLS handshake, which waited for the certificate, is behind it
 
 
 def warm_certificate(own=None, served=tailnet.serving, get=ask_own):

@@ -16,10 +16,6 @@ from load import computers, notices, outbox, push, wake
 STUDIO = {"id": "studio", "name": "Studio", "kind": "computer", "online": False, "inUse": False}
 
 
-def refused(code):
-    return urllib.error.HTTPError("https://studio/ferry/api/text", code, "no", {}, io.BytesIO(b"Not enough room"))
-
-
 class Outbox(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -41,6 +37,14 @@ class Outbox(unittest.TestCase):
     def tearDown(self):
         self.state.stop()
         self.tmp.cleanup()
+
+    def refused(self, code):
+        """A computer's no, which Ferry must close once it has read why: one left open is closed by the garbage
+        collector, whose ResourceWarning lands in whatever test runs then."""
+        e = urllib.error.HTTPError("https://studio/ferry/api/text", code, "no", {}, io.BytesIO(b"Not enough room"))
+        self.addCleanup(e.close)
+        self.addCleanup(lambda: self.assertTrue(e.fp.closed, f"the {code} was left open"))
+        return e
 
     def file(self, name, data=b"hello"):
         path = os.path.join(self.tmp.name, name)
@@ -66,7 +70,7 @@ class Outbox(unittest.TestCase):
         online = dict(STUDIO, online=True)
         with mock.patch.object(computers, "post", side_effect=urllib.error.URLError("timed out")):
             self.assertEqual(computers.send(online, text="hi")[0], "waiting")
-        with mock.patch.object(computers, "post", side_effect=refused(507)):
+        with mock.patch.object(computers, "post", side_effect=self.refused(507)):
             self.assertEqual(computers.send(online, text="hi"), ("failed", "Studio refused it: Not enough room"))
         self.assertEqual(len(outbox.listed()), 1)
 
@@ -96,7 +100,7 @@ class Outbox(unittest.TestCase):
     def test_a_computer_online_but_not_taking_it_yet_is_asked_again_after_a_minute(self):
         computers.send(STUDIO, text="later")
         missed = {}
-        with mock.patch.object(computers, "post", side_effect=refused(502)):   # tailscale serve, Ferry not up yet
+        with mock.patch.object(computers, "post", side_effect=self.refused(502)):   # tailscale serve, Ferry not up yet
             self.assertEqual(outbox.flush({"studio"}, missed, now=1000.0), [])
         self.assertEqual(missed, {"studio": 1000.0})
         self.assertEqual(outbox.flush({"studio"}, missed, now=1030.0), [])
@@ -106,7 +110,7 @@ class Outbox(unittest.TestCase):
 
     def test_a_computer_that_refuses_a_waiting_send_drops_it_and_the_user_hears(self):
         computers.send(STUDIO, text="too much")
-        with mock.patch.object(computers, "post", side_effect=refused(413)):
+        with mock.patch.object(computers, "post", side_effect=self.refused(413)):
             outbox.flush({"studio"}, {})
         self.assertEqual(outbox.listed(), [])
         self.assertEqual(self.notes[-1][0], "Couldn't send to Studio")

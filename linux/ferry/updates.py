@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -103,10 +104,19 @@ def newest_release(releases, beta):
     return max(found, key=lambda r: version_key(r["version"]), default=None)
 
 
+def ask(req, timeout):
+    """urlopen(req), whose refusal is raised closed: the callers only say what it was."""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        e.close()
+        raise
+
+
 def fetch_releases():
     req = urllib.request.Request(config.RELEASES, headers={"Accept": "application/vnd.github+json",
                                                     "User-Agent": f"Ferry/{config.VERSION}"})
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with ask(req, 15) as r:
         return json.load(r)
 
 
@@ -150,7 +160,7 @@ def download(url, path):
     """url into path; its sha256."""
     digest = hashlib.sha256()
     req = urllib.request.Request(url, headers={"User-Agent": f"Ferry/{config.VERSION}"})
-    with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
+    with ask(req, 30) as r, open(path, "wb") as f:
         while chunk := r.read(1 << 16):
             digest.update(chunk)
             f.write(chunk)
