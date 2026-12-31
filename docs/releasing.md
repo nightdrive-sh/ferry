@@ -7,7 +7,16 @@ Sparkle key and appcast are in `docs/mac-releases.md`.
   `install.sh`, their `SHA256SUMS` and its signature `SHA256SUMS.sig`, all four uploaded); the version is `VERSION` in
   `linux/ferry/config.py`, with `-beta.N` added in the tarball for a pre-release. It signs with the Linux release key
   (below), so it runs on the release Mac, and needs OpenSSL 3 there (`brew install openssl@3`: macOS's own `openssl`
-  is LibreSSL, which can't sign with Ed25519).
+  is LibreSSL, which can't sign with Ed25519). It runs on Linux too, with the key's line copied from the password
+  manager (beta 5 was made so); the key goes from the clipboard to the script without touching the disk. Clear the
+  clipboard, and its history, afterwards:
+
+  ```sh
+  FERRY_SIGNING_KEY=<(printf -- '-----BEGIN PRIVATE KEY-----\n%s\n-----END PRIVATE KEY-----\n' "$(wl-paste -n)") \
+    linux/release.sh --beta N
+  ```
+
+  With a key that isn't the pinned one it only notes so and goes on: no such note may show for a release.
 - Every platform has the same version (1.0.0), and a release is tagged `v<version>` or `v<version>-beta.N` with the
   Mac `.dmg` and the Linux files as its GitHub Release's assets.
 - `ios/build.sh` uploads to TestFlight and spends a build number (`tools/build-number.sh`: a base
