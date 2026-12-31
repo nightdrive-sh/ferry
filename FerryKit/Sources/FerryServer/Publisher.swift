@@ -14,7 +14,8 @@ public enum PublishState: Sendable, Equatable {
     case tailscaleOff
     /// Its user stopped publishing it (Settings), and Ferry doesn't publish again by itself
     case stopped
-    /// Tailscale refused: its own words, and the link it gave (e.g. to turn on Serve or HTTPS for the tailnet)
+    /// Tailscale refused, or its status wasn't JSON: its own words, and the link it gave (e.g. to turn on Serve or HTTPS
+    /// for the tailnet)
     case problem(message: String, link: URL?)
 }
 
@@ -32,6 +33,13 @@ enum Publisher {
             let trimmed = proxy.hasSuffix("/") ? String(proxy.dropLast()) : proxy
             return host.hasSuffix(":\(httpsPort)") && trimmed == target
         }
+    }
+
+    /// The problem to show when tailscale status answered with something that isn't JSON, nil when it is JSON or empty
+    static func notJSON(_ status: Data) -> PublishState? {
+        let text = String(decoding: status, as: UTF8.self)
+        guard !text.allSatisfy(\.isWhitespace), (try? JSONSerialization.jsonObject(with: status)) == nil else { return nil }
+        return problem(text)
     }
 
     /// What tailscale serve said when it refused: its last line, and the first link in it. Tailscale's wording isn't

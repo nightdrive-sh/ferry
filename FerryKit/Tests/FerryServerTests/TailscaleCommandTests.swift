@@ -32,6 +32,25 @@ import Testing
         #expect(r.output.contains("Serve is not enabled on your tailnet."))
     }
 
+    /// Tailscale.app's own binary, run by an app and not from a shell, is its CLI only with TAILSCALE_BE_CLI set: without
+    /// it, it says this on stdout and exits 0 (#6525)
+    @Test func appsBinaryIsAskedToBeTheCLI() async throws {
+        let script = tempFolder().appending(path: "Tailscale")
+        try """
+        #!/bin/sh
+        if [ "$TAILSCALE_BE_CLI" != 1 ]; then echo "The Tailscale GUI failed to start"; exit 0; fi
+        if [ -z "$HOME" ]; then echo "Ferry's own environment is missing"; exit 0; fi
+        if [ "$1 $2" = "serve status" ]; then echo '{"Web":{}}'; exit 0; fi
+        if [ "$1" = "serve" ]; then echo "published"; exit 0; fi
+        echo '{"BackendState":"Running","Self":{"DNSName":"macbook.tail1234.ts.net."}}'
+        """.write(to: script, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        let cli = TailscaleCommand(path: script.path)
+        #expect(TailnetView(statusJSON: try await cli.status()).running)
+        #expect(String(decoding: try await cli.serveStatus(), as: UTF8.self).contains("Web"))
+        #expect(await cli.serve(on: true, target: "http://127.0.0.1:47270/K3y").output.contains("published"))
+    }
+
     @Test func missingCommand() async {
         await #expect(throws: TailscaleNotFound.self) { try await TailscaleCommand(path: nil).status() }
     }

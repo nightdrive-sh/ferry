@@ -3,8 +3,9 @@ import Foundation
 
 /// The `tailscale` command, wherever this Mac's Tailscale put it. An app opened at login has no shell PATH, so the
 /// places are fixed: the standalone app's CLI and Homebrew's in /usr/local/bin or /opt/homebrew/bin, else the binary
-/// inside Tailscale.app (the App Store version), which works as the CLI when run directly. They are looked in on every
-/// run, not once: Ferry is often opened before Tailscale is installed.
+/// inside Tailscale.app, which both the standalone and the App Store version have without the CLI installed, and which is
+/// the CLI when TAILSCALE_BE_CLI is set. They are looked in on every run, not once: Ferry is often opened before Tailscale
+/// is installed.
 public struct TailscaleCommand: TailscaleCLI {
     public static let places = ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale",
                          "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
@@ -50,6 +51,10 @@ public struct TailscaleCommand: TailscaleCLI {
                 let p = Process()
                 p.executableURL = URL(filePath: path)
                 p.arguments = args
+                // Run by an app, Tailscale.app's binary takes itself for the GUI ("Another instance is already running",
+                // on stdout, exit 0); from a shell it guesses right, so this never shows in Terminal. The CLI proper
+                // ignores the variable.
+                p.environment = ProcessInfo.processInfo.environment.merging(["TAILSCALE_BE_CLI": "1"]) { $1 }
                 let out = Pipe()
                 let err = Pipe()
                 p.standardOutput = out

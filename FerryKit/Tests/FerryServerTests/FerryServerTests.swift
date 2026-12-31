@@ -153,6 +153,20 @@ struct ServerRig {
         #expect(await missing.publishState() == .tailscaleMissing)
     }
 
+    /// #6525: Tailscale was on, but its answer wasn't JSON, and Ferry said to open Tailscale
+    @Test func answerThatIsNotJSONIsShown() async throws {
+        let r = try ServerRig()
+        await r.tailscale.set(status: Data("The Tailscale GUI failed to start\n".utf8))
+        let problem = PublishState.problem(message: "The Tailscale GUI failed to start", link: nil)
+        #expect(await r.server.publishState() == problem)
+        #expect(await r.server.publish(true) == problem)
+        #expect(await r.tailscale.serveCalls.isEmpty)
+        await r.tailscale.set(status: Data())   // no daemon: the CLI says so on stderr only
+        #expect(await r.server.publishState() == .tailscaleOff)
+        await r.tailscale.set(status: try Fixture.data("tailscale-status"))
+        #expect(await r.server.publish(true) == .published)
+    }
+
     @Test func receivedNewestFirstAndSeen() async throws {
         let r = try ServerRig()
         await r.server.box.append([BoxItem(id: "aaaaaaaaaaaa", to: "computer", kind: "text", time: 1_800_000_000, text: "old", seen: false),

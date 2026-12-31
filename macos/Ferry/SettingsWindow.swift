@@ -76,7 +76,7 @@ struct SettingsView: View {
             }
             Section("Address") {
                 HStack {
-                    Text(model.address?.absoluteString ?? String(localized: "None yet: Tailscale is off"))
+                    Text(model.address?.absoluteString ?? noAddress)
                         .font(.mono(.footnote)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     if let address = model.address {
@@ -130,6 +130,11 @@ struct SettingsView: View {
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
         }
+    }
+
+    /// Said to be off only when it is: after a problem, the popover shows Tailscale's own words
+    private var noAddress: String {
+        model.publish == .tailscaleOff ? String(localized: "None yet: Tailscale is off") : String(localized: "None yet")
     }
 
     private var publishing: String {

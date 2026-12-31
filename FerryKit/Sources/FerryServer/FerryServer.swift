@@ -136,8 +136,11 @@ public actor FerryServer {
     /// Whether tailscale serve publishes Ferry now, whatever its user chose
     func served() async -> PublishState {
         do {
-            let st = TailnetView(statusJSON: try await tailscale.status())
-            guard st.running else { return .tailscaleOff }
+            let status = try await tailscale.status()
+            // Words instead of JSON: something else is wrong than Tailscale being off (then stdout is empty, or JSON
+            // says so), and its user should see what
+            if let problem = Publisher.notJSON(status) { return problem }
+            guard TailnetView(statusJSON: status).running else { return .tailscaleOff }
             let serve = try await tailscale.serveStatus()
             return Publisher.serving(statusJSON: serve, target: key.target(port: port), httpsPort: config.httpsPort,
                                      mount: config.mount)
@@ -162,7 +165,8 @@ public actor FerryServer {
         refused = nil
         if on { try? FileManager.default.removeItem(at: unpublished) }
         let state = await served()
-        guard state != .tailscaleMissing, state != .tailscaleOff else { return state }
+        // Anything else (missing, off, an answer that isn't JSON) stands in the way of serve too
+        guard state == .published || state == .notPublished else { return state }
         if on, state == .published { return state }
         let (ok, output) = await tailscale.serve(on: on, target: key.target(port: port))
         guard ok else {
